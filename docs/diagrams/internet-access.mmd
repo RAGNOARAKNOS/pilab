@@ -1,11 +1,15 @@
 flowchart LR
   user(["You, away from home"])
-  noip["No-IP<br/>hostname to home IP"]
+  noip["No-IP<br/>sudo.zapto.org to home IP"]
+  duc["No-IP client<br/>on flircpi"]
   router["Home router<br/>80 to 8080<br/>443 to 8443"]
-  npm["NPM<br/>HTTPS, picks app by hostname"]
-  app["Apps you make public"]
+  npm["NPM<br/>HTTPS and password,<br/>picks app by path"]
+  status["Status page<br/>:8082"]
+  xmas["Christmas card<br/>:8083"]
 
-  user -. "1. looks up name" .-> noip
-  user -. "2. connects" .-> router
-  router -.-> npm
-  npm -.-> app
+  duc -->|"checks every 5 minutes"| noip
+  user -->|"1. looks up name"| noip
+  user -->|"2. connects"| router
+  router --> npm
+  npm -->|"/"| status
+  npm -->|"/xmas2026/"| xmas

@@ -12,7 +12,8 @@ The diagrams are Mermaid. To change one, edit its file in [diagrams/](diagrams),
 ## 1. The network
 
 Everything runs on `flircpi`. At home, each app is opened by IP address and port.
-The router forwards nothing yet, so no app is reachable from the internet.
+The router forwards ports 80 and 443 to NPM, which decides what the internet can reach (see
+section 5). The No-IP client only makes outgoing connections.
 
 <!-- diagram: network -->
 ```mermaid
@@ -31,13 +32,15 @@ flowchart TB
     xmas["Christmas card<br/>:8083"]
     reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
+    duc["No-IP client<br/>no open port"]
   end
 
-  net -. "80 and 443" .-> router
-  router -. "8080 and 8443" .-> public
+  net -->|"80 and 443"| router
+  router -->|"8080 and 8443"| public
   dev --> admin & hum & kuma & status & xmas
   pc -->|"images, over SSH"| reg
   pc --> ssh
+  duc -->|"reports the home IP"| net
 ```
 
 Diagram source: [network.mmd](diagrams/network.mmd)
@@ -48,8 +51,8 @@ Diagram source: [network.mmd](diagrams/network.mmd)
 | Humbugs | http://192.168.0.69:8081 | **None** |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | Yes |
 | NPM public entrance | ports 8080 (HTTP) and 8443 (HTTPS) | Set per app in NPM |
-| Status page | http://192.168.0.69:8082 | **None** |
-| Christmas card | http://192.168.0.69:8083 | **None** |
+| Status page | http://192.168.0.69:8082 | **None** at home, NPM password from the internet |
+| Christmas card | http://192.168.0.69:8083 | **None** at home, NPM password from the internet |
 | Image registry | 192.168.0.69:5000 | Yes, no web page |
 | Traefik | ports 80 and 443 | No routes, so it returns 404 |
 | Kubernetes API | port 6443 | Certificate |
@@ -91,12 +94,18 @@ flowchart LR
     subgraph nx["namespace: xmas2026"]
       sx["Service xmas2026<br/>8083"] --> px["Pod xmas2026"]
     end
+    subgraph ni["namespace: noip"]
+      pi["Pod noip"]
+    end
     api["k3s API"]
   end
+
+  noip(["No-IP"])
 
   lan --> sk & shl & sa & sp & ss & sr & sx
   pk -->|"checks Humbugs"| shi
   ps -->|"lists apps, read-only"| api
+  pi -->|"reports the home IP"| noip
 ```
 
 Diagram source: [cluster.mmd](diagrams/cluster.mmd)
@@ -108,6 +117,8 @@ Diagram source: [cluster.mmd](diagrams/cluster.mmd)
 - **Set in each app's web page, not in this project:** logins, Uptime Kuma monitors and
   NPM proxy hosts. Rebuilding from the project files alone would lose them.
 
+- **The No-IP client** has no Service because nothing connects to it, and no PVC because it
+  stores nothing. Its login is the Secret `noip-login`, which it reads only when it starts.
 - **The status page** may only list workloads, pods, services and jobs. It can't read Secrets or
   change anything. It reads the Pi's CPU, memory, disk and temperature from inside its own
   container, stores nothing, and forgets its one-hour chart when it restarts.
@@ -210,6 +221,8 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 | Apply an app change | `bash apps/apply.sh humbugs` |
 | Release a new status page | `bash apps/release.sh status` |
 | Release a new export of the Christmas card | `bash apps/release.sh xmas2026` |
+| Check the No-IP client's updates | `ssh flircpi 'KUBECONFIG=~/.kube/config kubectl -n noip logs deploy/noip'` |
+| Replace the No-IP key (Git Bash) | `bash apps/noip/setup.sh --new` |
 | Check the Pi, cluster and this document | `bash drift/check.sh` |
 | Update the diagrams in this page | `bash docs/sync.sh` |
 | Accept the Pi's current state | `bash drift/check.sh --accept` |
@@ -218,36 +231,54 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 The check can't read root-only files, and doesn't see settings made in an app's web page. It
 also warns if this document is missing a running app version, port or schedule.
 
-## 5. Planned: access from the internet
+## 5. Access from the internet
 
-Once No-IP hostnames are added, all outside traffic will come through NPM. The router is
-set up once; each new public app is then added in NPM.
+`sudo.zapto.org` already points at the home IP, and the No-IP client in the cluster keeps it
+there. The router forwards 80 to 8080 and 443 to 8443, so all outside traffic comes through NPM.
+The router is set up once; each new public app is then added in NPM.
+
+Both addresses share one NPM proxy host, one Let's Encrypt certificate and one password (an NPM
+access list). The apps have no login of their own, so the password is their only protection.
+
+| Internet address | App |
+|---|---|
+| https://sudo.zapto.org/ | Status page, the default |
+| https://sudo.zapto.org/xmas2026/ | Christmas card |
 
 <!-- diagram: internet-access -->
 ```mermaid
 flowchart LR
   user(["You, away from home"])
-  noip["No-IP<br/>hostname to home IP"]
+  noip["No-IP<br/>sudo.zapto.org to home IP"]
+  duc["No-IP client<br/>on flircpi"]
   router["Home router<br/>80 to 8080<br/>443 to 8443"]
-  npm["NPM<br/>HTTPS, picks app by hostname"]
-  app["Apps you make public"]
+  npm["NPM<br/>HTTPS and password,<br/>picks app by path"]
+  status["Status page<br/>:8082"]
+  xmas["Christmas card<br/>:8083"]
 
-  user -. "1. looks up name" .-> noip
-  user -. "2. connects" .-> router
-  router -.-> npm
-  npm -.-> app
+  duc -->|"checks every 5 minutes"| noip
+  user -->|"1. looks up name"| noip
+  user -->|"2. connects"| router
+  router --> npm
+  npm -->|"/"| status
+  npm -->|"/xmas2026/"| xmas
 ```
 
 Diagram source: [internet-access.mmd](diagrams/internet-access.mmd)
 
 The NPM admin page and every other port stay closed to the internet.
 
-Still to do:
+**Sharing the hostname:** the card is a custom location in NPM: location `/xmas2026/`, scheme `http`,
+forward hostname `192.168.0.69/`, port `8083`. Both trailing slashes matter: they remove `/xmas2026`
+before the request reaches the card. This only suits apps whose links are relative. The status page,
+Humbugs and Uptime Kuma use links that start at `/`, so each needs to be the default of its own hostname.
 
-1. Create a No-IP hostname for each public app, and keep it pointed at the home IP.
-2. Forward router ports 80 to 8080 and 443 to 8443.
-3. Add each app in NPM with an HTTPS certificate, plus a password for Humbugs.
-4. Test from a phone on mobile data.
+To add another public app:
+
+1. If it needs its own hostname, create one at No-IP and link it to the same DDNS Key. The client
+   then updates it too.
+2. Add it in NPM with an HTTPS certificate, plus a password if it has no login.
+3. Test from a phone on mobile data.
 
 ## 6. Configuration reference
 
@@ -270,6 +301,7 @@ Still to do:
 | Nginx Proxy Manager | `jc21/nginx-proxy-manager:2.17.1` | 512 MB | [apps/nginx-proxy-manager](../apps/nginx-proxy-manager) |
 | Status page | `127.0.0.1:5000/pilab-status:0.1.0` | 64 MB | [apps/status](../apps/status) |
 | Christmas card | `127.0.0.1:5000/xmas2026:1.0.0` | 64 MB | [apps/xmas2026](../apps/xmas2026) |
+| No-IP client | `noipcom/noip-duc:3.3.0` | 64 MB | [apps/noip](../apps/noip) |
 | Image registry | `registry:3.1.5` | 256 MB | [apps/registry](../apps/registry) |
 
 **The project**

@@ -23,9 +23,15 @@ flowchart LR
     subgraph nx["namespace: xmas2026"]
       sx["Service xmas2026<br/>8083"] --> px["Pod xmas2026"]
     end
+    subgraph ni["namespace: noip"]
+      pi["Pod noip"]
+    end
     api["k3s API"]
   end
+
+  noip(["No-IP"])
 
   lan --> sk & shl & sa & sp & ss & sr & sx
   pk -->|"checks Humbugs"| shi
   ps -->|"lists apps, read-only"| api
+  pi -->|"reports the home IP"| noip

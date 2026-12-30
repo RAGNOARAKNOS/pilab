@@ -98,7 +98,7 @@ spec:
             limits:
               memory: 64Mi
 ---
-# Home network only: http://192.168.0.69:8082. No login, so never expose it.
+# Home: http://192.168.0.69:8082. No login of its own, so only expose it behind the NPM password.
 apiVersion: v1
 kind: Service
 metadata:

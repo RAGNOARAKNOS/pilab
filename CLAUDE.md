@@ -67,9 +67,10 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 | Uptime Kuma | http://192.168.0.69:3001 | 2.5.13-slim-rootless | SQLite; no built-in browser |
 | Humbugs | http://192.168.0.69:8081 | 0.2.1 | User's own app, used as a test app. No login |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | 2.17.1 | Never expose to the internet |
-| NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Not forwarded on the router yet |
-| Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login, so never expose it |
-| Christmas card (`xmas2026`) | http://192.168.0.69:8083 | 1.0.0 | Static site for Carla, from the `xmas_2026_carla` project. No login |
+| NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Forwarded from router ports 80 and 443 |
+| Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login of its own, so only expose it behind the NPM password |
+| Christmas card (`xmas2026`) | http://192.168.0.69:8083 | 1.0.0 | Static site for Carla, from the `xmas_2026_carla` project. No login of its own |
+| No-IP client (`noip`) | none, outgoing only | 3.3.0 | Keeps `sudo.zapto.org` on the home IP |
 | Image registry | 192.168.0.69:5000 | 3.1.5 | Private, login needed, plain HTTP |
 
 - **Releasing images built here** (`status`, `xmas2026`): raise the image tag in
@@ -86,7 +87,13 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
   print it. `bash apps/registry/setup.sh <namespace>` lets a namespace pull; its pods
   then need `imagePullSecrets: registry-login` and images named `127.0.0.1:5000/<name>:<tag>`.
   Other devices must list `192.168.0.69:5000` in Docker's `insecure-registries`.
-- **Data**: each app except the status page and Christmas card has a PVC named `data` in its namespace, stored on the Pi under
+- **No-IP login**: a DDNS Key in `~/.pilab/noip-login` on the PC, copied to the Secret `noip-login`
+  by `apps/noip/setup.sh` (`--new` replaces it). Never copy it into this project or print it.
+  The client updates every hostname linked to the key. "Up" on the status page only means the pod
+  runs; check updates with `kubectl -n noip logs deploy/noip`.
+- In the user's PowerShell, plain `bash` is WSL. For scripts they run themselves, give
+  `& "C:\Program Files\Git\bin\bash.exe" <script>`.
+- **Data**: each app except the status page, Christmas card and No-IP client has a PVC named `data` in its namespace, stored on the Pi under
   `/var/lib/rancher/k3s/storage/`. Deleting the namespace or PVC deletes the data.
 - **Humbugs coins**: edit `apps/humbugs/coins.yaml`, then `bash apps/apply.sh humbugs`.
   The `scrape` CronJob runs every 3 hours. To scrape now:
@@ -96,16 +103,25 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
   such as `UPTIME_KUMA_PORT` that can break them.
 - Traefik holds ports 80/443 but has no routes.
 
-### Planned: internet access
+### Internet access
 
-The user will add No-IP hostnames later (one per public app), then forward router ports
-80 -> 8080 and 443 -> 8443 once, and add each app and its certificate in NPM. Only 8080
-and 8443 may ever be forwarded.
+The router forwards 80 -> 8080 and 443 -> 8443 to NPM. Nothing else may ever be forwarded.
+`sudo.zapto.org` is one NPM proxy host with a Let's Encrypt certificate and an access list
+(password) covering everything on it: `/` is the **status page**, and the custom location
+`/xmas2026/` is the **Christmas card** (forward hostname `192.168.0.69/`; both trailing slashes
+matter). Paths only suit apps with relative links. The status page, Humbugs and Uptime Kuma must
+each be the default of a hostname: add one at No-IP linked to the same DDNS Key, then a proxy host and
+certificate in NPM. NPM sees every visitor as
+`10.42.0.1`, so its allow and deny lists by IP address can't work; use passwords.
 
 ## Decisions
 
 Record as: date, decision, reason.
 
+- **2026-12-30: Make the status page the default at `sudo.zapto.org`**, behind an NPM password.
+  User's choice, replacing the earlier rule never to expose it.
+- **2026-12-30: Run the No-IP client in the cluster**, using No-IP's own image and a DDNS Key
+  rather than the account password. User's choice; the key can only update its own hostnames.
 - **2026-12-30: Stay on Ubuntu 26.10** rather than reflash to 26.04 LTS. User's choice,
   made knowing it means upgrading through each interim release until 28.04 LTS.
 - **2026-12-30: Private registry on the Pi instead of GitHub** for the status page's image.
@@ -120,9 +136,8 @@ Record as: date, decision, reason.
 
 ## Open questions
 
-- Which apps should be public? Humbugs has no login, so it would need an NPM password.
-- Can the router forward to a different internal port (80 to 8080)? If not, move Traefik
-  off 80/443 and give those to NPM.
+- Which other apps should be public? Humbugs has no login, so it would need an NPM password.
+- Should the Christmas card open without the password? It shares the status page's for now.
 - Add a USB SSD?
 - How should cluster data be backed up? Nothing is backed up yet.
 

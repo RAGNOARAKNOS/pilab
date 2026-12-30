@@ -13,10 +13,12 @@ flowchart TB
     xmas["Christmas card<br/>:8083"]
     reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
+    duc["No-IP client<br/>no open port"]
   end
 
-  net -. "80 and 443" .-> router
-  router -. "8080 and 8443" .-> public
+  net -->|"80 and 443"| router
+  router -->|"8080 and 8443"| public
   dev --> admin & hum & kuma & status & xmas
   pc -->|"images, over SSH"| reg
   pc --> ssh
+  duc -->|"reports the home IP"| net

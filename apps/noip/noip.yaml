@@ -1,0 +1,58 @@
+# No-IP Dynamic Update Client: keeps our No-IP hostnames pointed at the home IP.
+# It only makes outgoing connections, so it has no Service, and it stores nothing.
+# The login is the Secret noip-login; create or change it with apps/noip/setup.sh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: noip
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noip
+  namespace: noip
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # never two clients updating at once
+  selector:
+    matchLabels:
+      app: noip
+  template:
+    metadata:
+      labels:
+        app: noip
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: noip
+          image: noipcom/noip-duc:3.3.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          envFrom:
+            - secretRef:
+                name: noip-login # NOIP_USERNAME and NOIP_PASSWORD
+          env:
+            - name: NOIP_HOSTNAMES
+              value: all.ddnskey.com # every hostname linked to the DDNS Key
+            - name: NOIP_CHECK_INTERVAL
+              value: 5m
+            - name: NOIP_LOG_LEVEL
+              value: info
+          # No health probes: the client has no port or health command. Check its log.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
