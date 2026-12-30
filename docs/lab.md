@@ -224,6 +224,7 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 | Check the No-IP client's updates | `ssh flircpi 'KUBECONFIG=~/.kube/config kubectl -n noip logs deploy/noip'` |
 | Replace the No-IP key (Git Bash) | `bash apps/noip/setup.sh --new` |
 | Back up now | `bash backup/backup.sh` |
+| Save a zip to Dropbox now | `bash backup/offsite.sh` |
 | Test the newest backup of an app | `bash backup/restore.sh humbugs --test` |
 | Check the Pi, cluster and this document | `bash drift/check.sh` |
 | Update the diagrams in this page | `bash docs/sync.sh` |
@@ -354,18 +355,48 @@ Diagram source: [backup.mmd](diagrams/backup.mmd)
 - **Where:** `C:\Users\ragno\.pilab\backups`, one folder per app, plus `backup.log`. The files hold
   certificate keys and login data, so keep them private.
 - **When:** the Windows task `pilab backup`, at 13:00 while you are signed in. If the PC was off, it runs
-  when it is next on. `backup/schedule.ps1` creates the task.
+  when it is next on. `backup/schedule.ps1` creates this task and the Dropbox one.
 - **Kept:** the newest from each of the last 7 days with a backup, and from each of the last 4 weeks.
 - **Checked:** each database is tested and each file compared with the original. A `[backup]` line
   appears at session start if an app has had no backup for 2 days.
-- **Not covered:** losing the PC loses the backups, the logins in `~/.pilab` and this project. Copy
-  `~/.pilab` somewhere private, such as an encrypted USB drive.
+
+**Second copy in Dropbox:** the Windows task `pilab offsite` runs every Sunday at 14:00. It saves all of
+`~/.pilab` (logins and backups) and this project as `C:\Dropbox\Dropbox\pilab\pilab-<date>.zip`, and keeps
+the newest 8.
+
+<!-- diagram: offsite -->
+```mermaid
+flowchart LR
+  task(["Sundays at 14:00<br/>Task Scheduler"]) --> script
+  subgraph pc["Windows PC"]
+    pilab[("~/.pilab<br/>logins and backups")] --> script["backup/offsite.sh"]
+    project["This project<br/>Git history"] --> script
+  end
+  script -->|"one dated zip,<br/>no passphrase"| dropbox[("Dropbox<br/>newest 8")]
+```
+
+Diagram source: [offsite.mmd](diagrams/offsite.mmd)
+
+- The project is in the zip as `pilab.bundle`, its full Git history. Uncommitted changes aren't included.
+- **The zip has no passphrase.** Anyone who can open the Dropbox account or a device synced to it can read
+  the logins and certificate keys. Keep two-step verification on, and never share the folder.
+- A `[backup]` line appears at session start if the newest zip is over 9 days old.
 
 **To test a backup**, run `bash backup/restore.sh <app> --test`. It starts the app from the backup in a
 temporary namespace that can't contact anything, then removes it. The live app isn't touched.
 
 **To restore**, run `bash backup/restore.sh <app>` in Git Bash. It asks first, stops the app, replaces
 its data with the newest backup and starts it again. Add a file name to use an older backup.
+
+**If the PC fails**, on a new one:
+
+1. Install Git, Docker and Dropbox. Open the newest zip and copy its `.pilab` folder to `C:\Users\ragno`.
+2. Get the project back: `git clone pilab.bundle pilab`, then `git remote remove origin` inside it.
+3. Set up SSH as `flircpi` in `~/.ssh/config`. The SSH key isn't in the zip, so make a new one and add it to
+   the Pi with its keyboard and screen, or its password if SSH allows that.
+4. Run `pwsh -File backup\schedule.ps1` to create the backup tasks.
+
+The Christmas card's own project isn't in the zip. It is on GitHub, without its web export.
 
 **If the SD card fails:**
 

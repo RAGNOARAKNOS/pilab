@@ -1,7 +1,8 @@
-# Shared by backup.sh, restore.sh and check.sh. Not run on its own.
+# Shared by backup.sh, restore.sh, offsite.sh and check.sh. Not run on its own.
 export MSYS_NO_PATHCONV=1
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 store="$HOME/.pilab/backups" # private: holds certificate keys and login data
+offsite="${PILAB_OFFSITE:-/c/Dropbox/Dropbox/pilab}" # weekly zips; the variable is for testing
 APPS="nginx-proxy-manager uptime-kuma humbugs"
 # Uptime Kuma's image is already on the Pi and contains sqlite3 and tar.
 image=$(tr -d '\r' <"$root/apps/uptime-kuma/uptime-kuma.yaml" | awk '$1=="image:"{print $2; exit}')

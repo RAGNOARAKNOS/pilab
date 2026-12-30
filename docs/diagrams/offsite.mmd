@@ -1,0 +1,7 @@
+flowchart LR
+  task(["Sundays at 14:00<br/>Task Scheduler"]) --> script
+  subgraph pc["Windows PC"]
+    pilab[("~/.pilab<br/>logins and backups")] --> script["backup/offsite.sh"]
+    project["This project<br/>Git history"] --> script
+  end
+  script -->|"one dated zip,<br/>no passphrase"| dropbox[("Dropbox<br/>newest 8")]

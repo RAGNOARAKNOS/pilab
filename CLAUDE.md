@@ -124,6 +124,8 @@ makes changes in NPM.
 
 Record as: date, decision, reason.
 
+- **2026-12-30: Save `~/.pilab` and this project to Dropbox weekly, as a zip with no passphrase.** User's
+  choice, relying on Dropbox's own encryption.
 - **2026-12-30: Back up app data daily to `~/.pilab/backups` on the PC**, 7 daily and 4 weekly. User's
   choice of folder. The PC pulls, so the Pi holds no login to it.
 - **2026-12-30: Make the status page the default at `sudo.zapto.org`**, behind an NPM password.
@@ -146,8 +148,6 @@ Record as: date, decision, reason.
 
 - Should the Christmas card open without the password? It shares the status page's for now.
 - Add a USB SSD?
-- Where should a second copy of `~/.pilab` (logins and backups) and this project live? Both are only on
-  the PC, and the project has no Git remote.
 
 ## Backups
 
@@ -155,8 +155,13 @@ Record as: date, decision, reason.
 13:00 by the Windows task `pilab backup` (`backup/schedule.ps1`). Details and the rebuild steps are in
 section 6 of `docs/lab.md`. Never copy backups into this project: they hold certificate keys and logins.
 
-- A `[backup]` line at session start means an app has no recent backup: tell the user and look at
-  `~/.pilab/backups/backup.log`.
+`backup/offsite.sh` then saves all of `~/.pilab` and this project's Git history as a dated zip in
+`C:\Dropbox\Dropbox\pilab`, run on Sundays at 14:00 by the task `pilab offsite`. The zips hold readable
+logins: never share that folder. Only committed work is included.
+
+- A `[backup]` line at session start means an app or the zip has no recent backup: tell the user and look at
+  `~/.pilab/backups/backup.log`. The full output of each task's last run is in `%TEMP%`, in
+  `pilab-backup.txt` and `pilab-offsite.txt`.
 - After changing the backup scripts, run `bash backup/restore.sh <app> --test` for each app. It uses a
   temporary namespace, `restore-test-<app>`.
 - `restore.sh` without `--test` replaces live data and asks first, so the user runs it.
