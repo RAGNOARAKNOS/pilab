@@ -6,6 +6,7 @@ flowchart LR
   npm["NPM<br/>HTTPS, picks app by path,<br/>password for apps"]
   status["Status page<br/>:8082"]
   xmas["Christmas card<br/>:8083"]
+  hum["Humbugs<br/>:8081"]
   ext(["GitHub and<br/>www.lewisbowman.com"])
 
   duc -->|"checks every 5 minutes"| noip
@@ -14,4 +15,5 @@ flowchart LR
   router --> npm
   npm -->|"/"| status
   npm -->|"/xmas2026/"| xmas
+  npm -->|"/humbugs/, /coin/<br/>and /api/coin/"| hum
   npm -->|"/github and /site<br/>redirect, no password"| ext

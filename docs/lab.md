@@ -48,7 +48,7 @@ Diagram source: [network.mmd](diagrams/network.mmd)
 | What | Address | Login |
 |---|---|---|
 | Uptime Kuma | http://192.168.0.69:3001 | Yes |
-| Humbugs | http://192.168.0.69:8081 | **None** |
+| Humbugs | http://192.168.0.69:8081 | **None** at home, NPM password from the internet |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | Yes |
 | NPM public entrance | ports 8080 (HTTP) and 8443 (HTTPS) | Set per app in NPM |
 | Status page | http://192.168.0.69:8082 | **None** at home, NPM password from the internet |
@@ -237,13 +237,14 @@ also warns if this document is missing a running app version, port or schedule.
 there. The router forwards 80 to 8080 and 443 to 8443, so all outside traffic comes through NPM.
 The router is set up once; each new public app is then added in NPM.
 
-All these addresses share one NPM proxy host and one Let's Encrypt certificate. The two apps also
+All these addresses share one NPM proxy host and one Let's Encrypt certificate. The three apps also
 share one password (an NPM access list). They have no login of their own, so it is their only protection.
 
 | Internet address | Leads to | Password |
 |---|---|---|
 | https://sudo.zapto.org/ | Status page, the default | Yes |
 | https://sudo.zapto.org/xmas2026/ | Christmas card | Yes |
+| https://sudo.zapto.org/humbugs/ | Humbugs. Its coin pages are under `/coin/` | Yes |
 | https://sudo.zapto.org/github | Redirects to https://github.com/RAGNOARAKNOS | No |
 | https://sudo.zapto.org/site | Redirects to https://www.lewisbowman.com/ | No |
 
@@ -257,6 +258,7 @@ flowchart LR
   npm["NPM<br/>HTTPS, picks app by path,<br/>password for apps"]
   status["Status page<br/>:8082"]
   xmas["Christmas card<br/>:8083"]
+  hum["Humbugs<br/>:8081"]
   ext(["GitHub and<br/>www.lewisbowman.com"])
 
   duc -->|"checks every 5 minutes"| noip
@@ -265,6 +267,7 @@ flowchart LR
   router --> npm
   npm -->|"/"| status
   npm -->|"/xmas2026/"| xmas
+  npm -->|"/humbugs/, /coin/<br/>and /api/coin/"| hum
   npm -->|"/github and /site<br/>redirect, no password"| ext
 ```
 
@@ -274,8 +277,29 @@ The NPM admin page and every other port stay closed to the internet.
 
 **Sharing the hostname:** the card is a custom location in NPM: location `/xmas2026/`, scheme `http`,
 forward hostname `192.168.0.69/`, port `8083`. Both trailing slashes matter: they remove `/xmas2026`
-before the request reaches the card. This only suits apps whose links are relative. The status page,
-Humbugs and Uptime Kuma use links that start at `/`, so each needs to be the default of its own hostname.
+before the request reaches the card. This only suits apps whose links are relative. The status page
+and Uptime Kuma use links that start at `/`, so each needs to be the default of its own hostname.
+
+**Humbugs** needs three custom locations, because its links also start at `/`. All use scheme `http`
+and port `8081`:
+
+| Location | Forward hostname | For |
+|---|---|---|
+| `/humbugs/` | `192.168.0.69/` | Main page |
+| `/coin/` | `192.168.0.69` | Coin pages |
+| `/api/coin/` | `192.168.0.69` | Chart data |
+
+The last two have no slash after the hostname, so Humbugs receives the whole path. The `/coin/`
+location also has these lines in its own settings (gear icon). They point the "All coins" link at
+Humbugs instead of the status page:
+
+```nginx
+sub_filter 'href="/"' 'href="/humbugs/"';
+proxy_set_header Accept-Encoding "";
+```
+
+If a Humbugs release adds new addresses, they may need a location too. No other app on this hostname
+can use `/coin/` or `/api/coin/`.
 
 **Redirects:** `/github` and `/site` send the browser to another website, so that traffic doesn't pass
 through the Pi. Each is one line in the proxy host's Advanced settings in NPM:

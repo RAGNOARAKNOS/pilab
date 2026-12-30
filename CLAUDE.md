@@ -65,7 +65,7 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 | App | Address (home network) | Version | Notes |
 |---|---|---|---|
 | Uptime Kuma | http://192.168.0.69:3001 | 2.5.13-slim-rootless | SQLite; no built-in browser |
-| Humbugs | http://192.168.0.69:8081 | 0.2.1 | User's own app, used as a test app. No login |
+| Humbugs | http://192.168.0.69:8081 | 0.2.1 | User's own app, used as a test app. No login of its own |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | 2.17.1 | Never expose to the internet |
 | NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Forwarded from router ports 80 and 443 |
 | Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login of its own, so only expose it behind the NPM password |
@@ -109,11 +109,16 @@ The router forwards 80 -> 8080 and 443 -> 8443 to NPM. Nothing else may ever be 
 `sudo.zapto.org` is one NPM proxy host with a Let's Encrypt certificate and an access list
 (password) covering its apps: `/` is the **status page**, and the custom location
 `/xmas2026/` is the **Christmas card** (forward hostname `192.168.0.69/`; both trailing slashes
-matter). `/github` and `/site` redirect to the user's GitHub and www.lewisbowman.com without a
-password, set in the proxy host's Advanced settings (lines in `docs/lab.md`). Paths only suit apps with relative links. The status page, Humbugs and Uptime Kuma must
-each be the default of a hostname: add one at No-IP linked to the same DDNS Key, then a proxy host and
-certificate in NPM. NPM sees every visitor as
-`10.42.0.1`, so its allow and deny lists by IP address can't work; use passwords.
+matter). **Humbugs** has three: `/humbugs/`, `/coin/` and `/api/coin/`, because its links start at
+`/` (details in `docs/lab.md`; a new Humbugs address may need another). `/github` and `/site` redirect to the user's GitHub and www.lewisbowman.com without a
+password, set in the proxy host's Advanced settings (lines in `docs/lab.md`). Paths
+suit apps with relative links. The status page and Uptime Kuma must each be the default of a hostname:
+add one at No-IP linked to the same DDNS Key, then a proxy host and certificate in NPM. NPM sees every
+visitor as `10.42.0.1`, so its allow and deny lists by IP address can't work; use passwords.
+
+Claude's own access list user, for testing these pages, is in `~/.pilab/npm-test-login` on the PC
+(`user:password`). Never copy it into this project or print it. It isn't an NPM admin login: the user
+makes changes in NPM.
 
 ## Decisions
 
@@ -137,7 +142,6 @@ Record as: date, decision, reason.
 
 ## Open questions
 
-- Which other apps should be public? Humbugs has no login, so it would need an NPM password.
 - Should the Christmas card open without the password? It shares the status page's for now.
 - Add a USB SSD?
 - How should cluster data be backed up? Nothing is backed up yet.
