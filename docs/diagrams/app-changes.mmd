@@ -1,0 +1,6 @@
+flowchart LR
+  apps["apps/<br/>app manifests"] --> apply["apps/apply.sh"]
+  apply -->|"over SSH"| api
+  subgraph pi["flircpi"]
+    api["k3s API"] --> pods["Running apps"]
+  end

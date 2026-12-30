@@ -1,0 +1,11 @@
+flowchart LR
+  user(["You, away from home"])
+  noip["No-IP<br/>hostname to home IP"]
+  router["Home router<br/>80 to 8080<br/>443 to 8443"]
+  npm["NPM<br/>HTTPS, picks app by hostname"]
+  app["Apps you make public"]
+
+  user -. "1. looks up name" .-> noip
+  user -. "2. connects" .-> router
+  router -.-> npm
+  npm -.-> app

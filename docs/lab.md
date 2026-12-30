@@ -1,0 +1,235 @@
+# pilab: how it fits together
+
+A one-Pi Kubernetes homelab, for learning k3s and running small apps at home.
+Last checked against the live lab: 2026-12-30.
+
+In the diagrams, **solid lines exist today** and **dotted lines are planned**.
+Decisions, open questions and working notes are in [CLAUDE.md](../CLAUDE.md).
+
+The diagrams are Mermaid. To change one, edit its file in [diagrams/](diagrams), then run
+`bash docs/sync.sh` to copy it into this page. Edits made to the copies here are overwritten.
+
+## 1. The network
+
+Everything runs on `flircpi`. At home, each app is opened by IP address and port.
+The router forwards nothing yet, so no app is reachable from the internet.
+
+<!-- diagram: network -->
+```mermaid
+flowchart TB
+  net(["Internet"])
+  router["Home router"]
+  dev["Any device at home<br/>browser"]
+  pc["Windows PC<br/>this project"]
+
+  subgraph pi["flircpi · 192.168.0.69"]
+    public["NPM public entrance<br/>:8080 and :8443"]
+    admin["NPM admin page<br/>:8181"]
+    hum["Humbugs<br/>:8081"]
+    kuma["Uptime Kuma<br/>:3001"]
+    ssh["SSH<br/>:22"]
+  end
+
+  net -. "80 and 443" .-> router
+  router -. "8080 and 8443" .-> public
+  dev --> admin & hum & kuma
+  pc --> ssh
+```
+
+Diagram source: [network.mmd](diagrams/network.mmd)
+
+| What | Address | Login |
+|---|---|---|
+| Uptime Kuma | http://192.168.0.69:3001 | Yes |
+| Humbugs | http://192.168.0.69:8081 | **None** |
+| Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | Yes |
+| NPM public entrance | ports 8080 (HTTP) and 8443 (HTTPS) | Set per app in NPM |
+| Traefik | ports 80 and 443 | No routes, so it returns 404 |
+| Kubernetes API | port 6443 | Certificate |
+| SSH | port 22 (`ssh flircpi`) | Key |
+
+**Only 8080 and 8443 may ever be forwarded on the router.** The Pi's firewall is off, so
+every port above is open to the home network. k3s also opens a spare port between 30000
+and 32767 for each load-balanced app; don't forward those either.
+
+## 2. Inside the cluster
+
+Each app has its own namespace. A **Service** gives it a fixed address, a **Deployment**
+keeps its pod running, and a **PVC** (storage claim) keeps its data when the pod is replaced.
+
+<!-- diagram: cluster -->
+```mermaid
+flowchart LR
+  lan(["Home network"])
+
+  subgraph k3s["k3s on flircpi"]
+    subgraph nk["namespace: uptime-kuma"]
+      sk["Service uptime-kuma<br/>3001"] --> pk["Pod uptime-kuma"] --> dk[("PVC data<br/>2 GB")]
+    end
+    subgraph nh["namespace: humbugs"]
+      shl["Service humbugs-lan<br/>8081"] --> ph["Pod humbugs<br/>dashboard"] --> dh[("PVC data<br/>1 GB")]
+      shi["Service humbugs<br/>80, cluster only"] --> ph
+      cj["CronJob scrape<br/>every 3 hours, reads<br/>ConfigMap coins"] --> dh
+    end
+    subgraph nn["namespace: nginx-proxy-manager"]
+      sa["Service admin<br/>8181"] --> pn["Pod nginx-proxy-manager"] --> dn[("PVC data<br/>1 GB")]
+      sp["Service public<br/>8080, 8443"] --> pn
+    end
+  end
+
+  lan --> sk & shl & sa & sp
+  pk -->|"checks Humbugs"| shi
+```
+
+Diagram source: [cluster.mmd](diagrams/cluster.mmd)
+
+- **Between apps**, use cluster names: `http://humbugs.humbugs.svc.cluster.local`
+  (service, then namespace).
+- **Data** is on the Pi's SD card under `/var/lib/rancher/k3s/storage/`. Nothing is backed
+  up, and deleting a namespace deletes its data.
+- **Set in each app's web page, not in this project:** logins, Uptime Kuma monitors and
+  NPM proxy hosts. Rebuilding from the project files alone would lose them.
+
+k3s also runs these in `kube-system`:
+
+| Component | Job |
+|---|---|
+| ServiceLB | Puts an app's port on 192.168.0.69 |
+| CoreDNS | Resolves cluster names |
+| local-path-provisioner | Creates storage on the SD card |
+| metrics-server | Powers `kubectl top` |
+| Traefik | Web router, currently unused |
+
+## 3. How Humbugs collects data
+
+The scrape runs on the schedule `17 */3 * * *`: 17 minutes past the hour, every 3 hours.
+
+<!-- diagram: humbugs-data -->
+```mermaid
+sequenceDiagram
+  participant C as CronJob scrape
+  participant M as Royal Mint website
+  participant D as humbugs.db on PVC data
+  participant W as Humbugs dashboard
+  participant B as Your browser
+
+  Note over C: 17 minutes past, every 3 hours
+  C->>C: Read coins.yaml from the ConfigMap
+  loop Each coin, 3 seconds apart
+    C->>M: Fetch the product page
+    M-->>C: Stock and price
+    C->>D: Save a snapshot
+  end
+  Note over C: Pod finishes and stops
+  B->>W: Open port 8081
+  W->>D: Read the history
+  W-->>B: Stock levels and trend
+```
+
+Diagram source: [humbugs-data.mmd](diagrams/humbugs-data.mmd)
+
+## 4. How changes reach the Pi
+
+**Apps:** the project files are the source for what the cluster runs.
+
+<!-- diagram: app-changes -->
+```mermaid
+flowchart LR
+  apps["apps/<br/>app manifests"] --> apply["apps/apply.sh"]
+  apply -->|"over SSH"| api
+  subgraph pi["flircpi"]
+    api["k3s API"] --> pods["Running apps"]
+  end
+```
+
+Diagram source: [app-changes.mmd](diagrams/app-changes.mmd)
+
+**Checking for changes:** a read-only check compares the Pi and its cluster with a saved
+baseline, and this document with what is running.
+
+<!-- diagram: drift-check -->
+```mermaid
+flowchart LR
+  session(["Claude Code session starts"]) --> check["drift/check.sh"]
+  base["drift/baseline/"] --> check
+  host["flircpi<br/>host setup and cluster"] -->|"over SSH"| check
+  doc["docs/lab.md"] --> check
+  check --> report["No drift, or<br/>a list of changes"]
+```
+
+Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
+
+| To do this | Run in the project folder |
+|---|---|
+| Preview an app change | `bash apps/apply.sh humbugs --dry-run` |
+| Apply an app change | `bash apps/apply.sh humbugs` |
+| Check the Pi, cluster and this document | `bash drift/check.sh` |
+| Update the diagrams in this page | `bash docs/sync.sh` |
+| Accept the Pi's current state | `bash drift/check.sh --accept` |
+| See everything running | `ssh flircpi 'KUBECONFIG=~/.kube/config kubectl get pods -A'` |
+
+The check can't read root-only files, and doesn't see settings made in an app's web page. It
+also warns if this document is missing a running app version, port or schedule.
+
+## 5. Planned: access from the internet
+
+Once No-IP hostnames are added, all outside traffic will come through NPM. The router is
+set up once; each new public app is then added in NPM.
+
+<!-- diagram: internet-access -->
+```mermaid
+flowchart LR
+  user(["You, away from home"])
+  noip["No-IP<br/>hostname to home IP"]
+  router["Home router<br/>80 to 8080<br/>443 to 8443"]
+  npm["NPM<br/>HTTPS, picks app by hostname"]
+  app["Apps you make public"]
+
+  user -. "1. looks up name" .-> noip
+  user -. "2. connects" .-> router
+  router -.-> npm
+  npm -.-> app
+```
+
+Diagram source: [internet-access.mmd](diagrams/internet-access.mmd)
+
+The NPM admin page and every other port stay closed to the internet.
+
+Still to do:
+
+1. Create a No-IP hostname for each public app, and keep it pointed at the home IP.
+2. Forward router ports 80 to 8080 and 443 to 8443.
+3. Add each app in NPM with an HTTPS certificate, plus a password for Humbugs.
+4. Test from a phone on mobile data.
+
+## 6. Configuration reference
+
+**The Pi**
+
+| Setting | Value |
+|---|---|
+| Hardware | Raspberry Pi 4 Model B Rev 1.4, 4 cores, 8 GB RAM |
+| Storage | 128 GB SD card, the only disk |
+| OS | Ubuntu 26.10, arm64. Upgrade to 27.04 before about July 2027 |
+| Address | 192.168.0.69 on `eth0`, reserved on the router |
+| Kubernetes | k3s v1.37.4+k3s1, single node, starts on boot |
+
+**The apps**
+
+| App | Image | Memory limit | Files |
+|---|---|---|---|
+| Uptime Kuma | `louislam/uptime-kuma:2.5.13-slim-rootless` | 512 MB | [apps/uptime-kuma](../apps/uptime-kuma) |
+| Humbugs | `ghcr.io/ragnoaraknos/humbugs:0.2.1` | 256 MB | [apps/humbugs](../apps/humbugs) |
+| Nginx Proxy Manager | `jc21/nginx-proxy-manager:2.17.1` | 512 MB | [apps/nginx-proxy-manager](../apps/nginx-proxy-manager) |
+
+**The project**
+
+| Path | Purpose |
+|---|---|
+| `CLAUDE.md` | Goals, current state, decisions and open questions |
+| `apps/` | One folder of manifests per app, and the script that applies them |
+| `drift/` | The drift check and the Pi's recorded baseline |
+| `k3s/` | The scripts that installed k3s |
+| `.claude/settings.json` | Runs the drift check at the start of each session |
+| `docs/lab.md` | This document |
+| `docs/diagrams/` | Mermaid source for each diagram |

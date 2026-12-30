@@ -35,6 +35,7 @@ finalrd.service
 fstrim.timer
 fwupd-refresh.timer
 getty@.service
+k3s.service
 keyboard-setup.service
 logrotate.timer
 lvm2-monitor.service
@@ -83,7 +84,17 @@ vgauth.service
 wpa_supplicant.service
 xfs_scrub_all.timer
 ## listening tcp
+*:10250
+*:6443
 0.0.0.0:22
+127.0.0.1:10010
+127.0.0.1:10248
+127.0.0.1:10249
+127.0.0.1:10256
+127.0.0.1:10257
+127.0.0.1:10258
+127.0.0.1:10259
+127.0.0.1:6444
 127.0.0.53%lo:53
 127.0.0.54:53
 [::]:22
@@ -271,6 +282,8 @@ ragno
 88cfe671ce45bf5779dbb078507f1913b35b4884f0b235a265e7f7ca5bf4aea2  /etc/fstab
 b74ad53fa3b0142c8f3ce6ad946a51cff78a5505491ada4095508df2209fd305  /etc/hosts
 unreadable-without-root  /etc/netplan/50-cloud-init.yaml
+unreadable-without-root  /etc/rancher/k3s/k3s.yaml
+unreadable-without-root  /etc/rancher/node/password
 482e9923fef7fa1501a9714a4c1749fc7ecda41918ebb7db20a8966327db58bf  /etc/ssh/moduli
 ffb1630a4dbb211b505261d0ce1ed6dac78da37f6ac05c4fbb0ecde170bb5217  /etc/ssh/ssh_config
 unreadable-without-root  /etc/ssh/ssh_host_ecdsa_key
@@ -283,6 +296,30 @@ a77a9f2499793229c5b013d2389bdf17866a12948217ce9cf36fffe0f5a46384  /etc/ssh/ssh_h
 008f84b170884aad522eb47edf17c03477eecf11747f92db738d9c6fc31a0fd9  /etc/ssh/sshd_config
 unreadable-without-root  /etc/ssh/sshd_config.d/50-cloud-init.conf
 d7662ac62d03b4e7f0064078cadaafe19e8629d553ef4dfc9b0f8c4baf38151c  /etc/sysctl.d/README.sysctl
+adb161a79a851f710cb20acac0721e02c65b67c815fa86f6075a3be7b5997d96  /etc/systemd/system/k3s.service
+unreadable-without-root  /etc/systemd/system/k3s.service.env
 1c75b26d27f47cb59a4383a0b07b479d4b3493d34c4eed165b1e1860fe5ccf39  /etc/ufw/ufw.conf
 2e420a97f722df1dd4586451e9558fd2fa23cba1e0fcabdb20a10fdab688cf1b  /home/ragno/.ssh/authorized_keys
+## cluster
+Node flircpi v1.37.4+k3s1
+CronJob humbugs scrape ghcr.io/ragnoaraknos/humbugs:0.2.1 17 */3 * * *
+Deployment humbugs humbugs ghcr.io/ragnoaraknos/humbugs:0.2.1
+Deployment kube-system coredns rancher/mirrored-coredns-coredns:1.15.0
+Deployment kube-system local-path-provisioner rancher/local-path-provisioner:v0.0.38
+Deployment kube-system metrics-server rancher/mirrored-metrics-server:v0.9.1
+Deployment kube-system traefik rancher/mirrored-library-traefik:3.8.1
+Deployment nginx-proxy-manager nginx-proxy-manager jc21/nginx-proxy-manager:2.17.1
+Deployment uptime-kuma uptime-kuma louislam/uptime-kuma:2.5.13-slim-rootless
+PersistentVolumeClaim humbugs data 1Gi
+PersistentVolumeClaim nginx-proxy-manager data 1Gi
+PersistentVolumeClaim uptime-kuma data 2Gi
+Service default kubernetes ClusterIP 443
+Service humbugs humbugs ClusterIP 80
+Service humbugs humbugs-lan LoadBalancer 8081
+Service kube-system kube-dns ClusterIP 53,53,9153
+Service kube-system metrics-server ClusterIP 443
+Service kube-system traefik LoadBalancer 80,443
+Service nginx-proxy-manager admin LoadBalancer 8181
+Service nginx-proxy-manager public LoadBalancer 8080,8443
+Service uptime-kuma uptime-kuma LoadBalancer 3001
 ## end

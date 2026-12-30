@@ -1,0 +1,6 @@
+flowchart LR
+  session(["Claude Code session starts"]) --> check["drift/check.sh"]
+  base["drift/baseline/"] --> check
+  host["flircpi<br/>host setup and cluster"] -->|"over SSH"| check
+  doc["docs/lab.md"] --> check
+  check --> report["No drift, or<br/>a list of changes"]

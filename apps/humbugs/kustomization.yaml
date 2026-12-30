@@ -1,0 +1,10 @@
+resources:
+  - humbugs.yaml
+# coins.yaml is mounted as a file; each scrape reads the current version.
+configMapGenerator:
+  - name: coins
+    namespace: humbugs
+    files:
+      - coins.yaml
+generatorOptions:
+  disableNameSuffixHash: true

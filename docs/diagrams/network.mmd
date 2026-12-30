@@ -1,0 +1,18 @@
+flowchart TB
+  net(["Internet"])
+  router["Home router"]
+  dev["Any device at home<br/>browser"]
+  pc["Windows PC<br/>this project"]
+
+  subgraph pi["flircpi · 192.168.0.69"]
+    public["NPM public entrance<br/>:8080 and :8443"]
+    admin["NPM admin page<br/>:8181"]
+    hum["Humbugs<br/>:8081"]
+    kuma["Uptime Kuma<br/>:3001"]
+    ssh["SSH<br/>:22"]
+  end
+
+  net -. "80 and 443" .-> router
+  router -. "8080 and 8443" .-> public
+  dev --> admin & hum & kuma
+  pc --> ssh

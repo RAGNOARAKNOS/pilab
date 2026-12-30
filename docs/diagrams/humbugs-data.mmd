@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant C as CronJob scrape
+  participant M as Royal Mint website
+  participant D as humbugs.db on PVC data
+  participant W as Humbugs dashboard
+  participant B as Your browser
+
+  Note over C: 17 minutes past, every 3 hours
+  C->>C: Read coins.yaml from the ConfigMap
+  loop Each coin, 3 seconds apart
+    C->>M: Fetch the product page
+    M-->>C: Stock and price
+    C->>D: Save a snapshot
+  end
+  Note over C: Pod finishes and stops
+  B->>W: Open port 8081
+  W->>D: Read the history
+  W-->>B: Stock levels and trend

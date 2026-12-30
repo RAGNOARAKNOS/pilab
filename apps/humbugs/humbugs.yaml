@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: humbugs
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: humbugs
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: humbugs
+  namespace: humbugs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: humbugs
+  template:
+    metadata:
+      labels:
+        app: humbugs
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: humbugs
+          image: ghcr.io/ragnoaraknos/humbugs:0.2.1
+          args: [serve, --addr, ":8080", --db, /data/humbugs.db]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scrape
+  namespace: humbugs
+spec:
+  schedule: "17 */3 * * *" # every 3 hours, off the hour to be polite
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0 # don't hammer the Mint; the next run will try again
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: humbugs-scrape
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+          containers:
+            - name: scrape
+              image: ghcr.io/ragnoaraknos/humbugs:0.2.1
+              args: [scrape, --config, /config/coins.yaml, --db, /data/humbugs.db]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: coins
+                  mountPath: /config
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: data
+            - name: coins
+              configMap:
+                name: coins
+---
+# For other apps in the cluster: http://humbugs.humbugs.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: humbugs
+  namespace: humbugs
+spec:
+  selector:
+    app: humbugs
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+# For the home network: http://192.168.0.69:8081
+apiVersion: v1
+kind: Service
+metadata:
+  name: humbugs-lan
+  namespace: humbugs
+spec:
+  type: LoadBalancer
+  selector:
+    app: humbugs
+  ports:
+    - port: 8081
+      targetPort: 8080

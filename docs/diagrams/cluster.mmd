@@ -1,0 +1,20 @@
+flowchart LR
+  lan(["Home network"])
+
+  subgraph k3s["k3s on flircpi"]
+    subgraph nk["namespace: uptime-kuma"]
+      sk["Service uptime-kuma<br/>3001"] --> pk["Pod uptime-kuma"] --> dk[("PVC data<br/>2 GB")]
+    end
+    subgraph nh["namespace: humbugs"]
+      shl["Service humbugs-lan<br/>8081"] --> ph["Pod humbugs<br/>dashboard"] --> dh[("PVC data<br/>1 GB")]
+      shi["Service humbugs<br/>80, cluster only"] --> ph
+      cj["CronJob scrape<br/>every 3 hours, reads<br/>ConfigMap coins"] --> dh
+    end
+    subgraph nn["namespace: nginx-proxy-manager"]
+      sa["Service admin<br/>8181"] --> pn["Pod nginx-proxy-manager"] --> dn[("PVC data<br/>1 GB")]
+      sp["Service public<br/>8080, 8443"] --> pn
+    end
+  end
+
+  lan --> sk & shl & sa & sp
+  pk -->|"checks Humbugs"| shi

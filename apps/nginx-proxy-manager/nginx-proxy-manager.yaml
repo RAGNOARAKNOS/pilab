@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-proxy-manager
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+  namespace: nginx-proxy-manager
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-proxy-manager
+  namespace: nginx-proxy-manager
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nginx-proxy-manager
+  template:
+    metadata:
+      labels:
+        app: nginx-proxy-manager
+    spec:
+      # This pod will face the internet: give it no access to the Kubernetes API.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: nginx-proxy-manager
+          image: jc21/nginx-proxy-manager:2.17.1
+          ports:
+            - containerPort: 80
+            - containerPort: 443
+            - containerPort: 81
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              subPath: data
+            - name: data
+              mountPath: /etc/letsencrypt
+              subPath: letsencrypt
+          startupProbe:
+            httpGet:
+              path: /api/
+              port: 81
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/
+              port: 81
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 81
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+---
+# Public entrance: router ports 80/443 will forward to 8080/8443.
+apiVersion: v1
+kind: Service
+metadata:
+  name: public
+  namespace: nginx-proxy-manager
+spec:
+  type: LoadBalancer
+  selector:
+    app: nginx-proxy-manager
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 80
+    - name: https
+      port: 8443
+      targetPort: 443
+---
+# Admin page, home network only. NEVER forward 8181 on the router.
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin
+  namespace: nginx-proxy-manager
+spec:
+  type: LoadBalancer
+  selector:
+    app: nginx-proxy-manager
+  ports:
+    - name: admin
+      port: 8181
+      targetPort: 81
