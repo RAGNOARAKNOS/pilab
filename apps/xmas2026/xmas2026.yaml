@@ -1,0 +1,77 @@
+# Carla's 2026 Christmas card, a static site. To publish a new export, raise the image
+# tag below, then run: bash apps/release.sh xmas2026
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: xmas2026
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xmas2026
+  namespace: xmas2026
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: xmas2026
+  template:
+    metadata:
+      labels:
+        app: xmas2026
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: registry-login
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: 127.0.0.1:5000/xmas2026:1.0.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# Home network: http://192.168.0.69:8083
+apiVersion: v1
+kind: Service
+metadata:
+  name: xmas2026
+  namespace: xmas2026
+spec:
+  type: LoadBalancer
+  selector:
+    app: xmas2026
+  ports:
+    - port: 8083
+      targetPort: 8080

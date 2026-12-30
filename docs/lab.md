@@ -28,13 +28,14 @@ flowchart TB
     hum["Humbugs<br/>:8081"]
     kuma["Uptime Kuma<br/>:3001"]
     status["Status page<br/>:8082"]
+    xmas["Christmas card<br/>:8083"]
     reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
   end
 
   net -. "80 and 443" .-> router
   router -. "8080 and 8443" .-> public
-  dev --> admin & hum & kuma & status
+  dev --> admin & hum & kuma & status & xmas
   pc -->|"images, over SSH"| reg
   pc --> ssh
 ```
@@ -48,6 +49,7 @@ Diagram source: [network.mmd](diagrams/network.mmd)
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | Yes |
 | NPM public entrance | ports 8080 (HTTP) and 8443 (HTTPS) | Set per app in NPM |
 | Status page | http://192.168.0.69:8082 | **None** |
+| Christmas card | http://192.168.0.69:8083 | **None** |
 | Image registry | 192.168.0.69:5000 | Yes, no web page |
 | Traefik | ports 80 and 443 | No routes, so it returns 404 |
 | Kubernetes API | port 6443 | Certificate |
@@ -86,10 +88,13 @@ flowchart LR
     subgraph nr["namespace: registry"]
       sr["Service registry<br/>5000"] --> pr["Pod registry"] --> dr[("PVC data<br/>2 GB")]
     end
+    subgraph nx["namespace: xmas2026"]
+      sx["Service xmas2026<br/>8083"] --> px["Pod xmas2026"]
+    end
     api["k3s API"]
   end
 
-  lan --> sk & shl & sa & sp & ss & sr
+  lan --> sk & shl & sa & sp & ss & sr & sx
   pk -->|"checks Humbugs"| shi
   ps -->|"lists apps, read-only"| api
 ```
@@ -161,23 +166,27 @@ flowchart LR
 
 Diagram source: [app-changes.mmd](diagrams/app-changes.mmd)
 
-**The status page's own code** is built on the PC, because it isn't published anywhere else.
-The Pi keeps the image in its private registry.
+**Images built here:** the status page and the Christmas card are built on the PC and kept in
+the Pi's private registry. The card's files come from the web export in its own project,
+[xmas_2026_carla](https://github.com/RAGNOARAKNOS/xmas_2026_carla), next to this one on the PC.
 
-<!-- diagram: status-release -->
+<!-- diagram: image-release -->
 ```mermaid
 flowchart LR
-  code["apps/status/app/<br/>source code"] --> build["release.sh<br/>tests and builds in Docker"]
+  code["apps/status/app/<br/>source code"] --> build["apps/release.sh<br/>builds in Docker"]
+  card["xmas_2026_carla<br/>web export"] --> build
   build -->|"over SSH"| reg
   subgraph pi["flircpi"]
     reg["Image registry<br/>:5000"] --> page["Status page<br/>:8082"]
+    reg --> xmas["Christmas card<br/>:8083"]
   end
 ```
 
-Diagram source: [status-release.mmd](diagrams/status-release.mmd)
+Diagram source: [image-release.mmd](diagrams/image-release.mmd)
 
-To release a change, raise the version in `apps/status/status.yaml`, then run
-`bash apps/status/release.sh`. It runs the tests, and refuses to replace a version that exists.
+To release a change, raise the image version in the app's manifest (for example
+`apps/status/status.yaml`), then run `bash apps/release.sh <app>`. It refuses to replace a
+version that exists. For the card, export the web build from StoryFlow Editor first.
 The registry's login is in `~/.pilab/registry-login` on the PC, outside this project.
 
 **Checking for changes:** a read-only check compares the Pi and its cluster with a saved
@@ -199,7 +208,8 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 |---|---|
 | Preview an app change | `bash apps/apply.sh humbugs --dry-run` |
 | Apply an app change | `bash apps/apply.sh humbugs` |
-| Release a new status page | `bash apps/status/release.sh` |
+| Release a new status page | `bash apps/release.sh status` |
+| Release a new export of the Christmas card | `bash apps/release.sh xmas2026` |
 | Check the Pi, cluster and this document | `bash drift/check.sh` |
 | Update the diagrams in this page | `bash docs/sync.sh` |
 | Accept the Pi's current state | `bash drift/check.sh --accept` |
@@ -259,6 +269,7 @@ Still to do:
 | Humbugs | `ghcr.io/ragnoaraknos/humbugs:0.2.1` | 256 MB | [apps/humbugs](../apps/humbugs) |
 | Nginx Proxy Manager | `jc21/nginx-proxy-manager:2.17.1` | 512 MB | [apps/nginx-proxy-manager](../apps/nginx-proxy-manager) |
 | Status page | `127.0.0.1:5000/pilab-status:0.1.0` | 64 MB | [apps/status](../apps/status) |
+| Christmas card | `127.0.0.1:5000/xmas2026:1.0.0` | 64 MB | [apps/xmas2026](../apps/xmas2026) |
 | Image registry | `registry:3.1.5` | 256 MB | [apps/registry](../apps/registry) |
 
 **The project**

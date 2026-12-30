@@ -1,6 +1,0 @@
-flowchart LR
-  code["apps/status/app/<br/>source code"] --> build["release.sh<br/>tests and builds in Docker"]
-  build -->|"over SSH"| reg
-  subgraph pi["flircpi"]
-    reg["Image registry<br/>:5000"] --> page["Status page<br/>:8082"]
-  end

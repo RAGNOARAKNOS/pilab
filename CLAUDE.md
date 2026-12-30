@@ -69,11 +69,16 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | 2.17.1 | Never expose to the internet |
 | NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Not forwarded on the router yet |
 | Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login, so never expose it |
+| Christmas card (`xmas2026`) | http://192.168.0.69:8083 | 1.0.0 | Static site for Carla, from the `xmas_2026_carla` project. No login |
 | Image registry | 192.168.0.69:5000 | 3.1.5 | Private, login needed, plain HTTP |
 
-- **Status page releases**: change the version in `apps/status/status.yaml`, then run
-  `bash apps/status/release.sh` (builds in Docker on the PC, pushes over SSH, deploys). No Node
-  on the PC: build and test in Docker. `DEMO=ok` or `DEMO=alert` runs it with sample data. The
+- **Releasing images built here** (`status`, `xmas2026`): raise the image tag in
+  `apps/<app>/<app>.yaml`, then run `bash apps/release.sh <app>` (builds in Docker on the PC,
+  pushes over SSH, deploys).
+- **Christmas card**: a StoryFlow web export in the sibling folder `../xmas_2026_carla/build/web`,
+  which Git ignores there. Re-export before a release. Another copy runs on the user's `k8splay`
+  cluster on the PC; leave that alone.
+- **Status page code**: no Node on the PC, so build and test in Docker. `DEMO=ok` or `DEMO=alert` runs it with sample data. The
   look is EVA-UI's `original` theme, copied into `app/web/src/components/evangelion`.
 - The status page finds apps by itself and links to the first port of each LoadBalancer
   Service. Put the annotation `pilab/link: "none"` on Services with no web page.
@@ -81,7 +86,7 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
   print it. `bash apps/registry/setup.sh <namespace>` lets a namespace pull; its pods
   then need `imagePullSecrets: registry-login` and images named `127.0.0.1:5000/<name>:<tag>`.
   Other devices must list `192.168.0.69:5000` in Docker's `insecure-registries`.
-- **Data**: each app except the status page has a PVC named `data` in its namespace, stored on the Pi under
+- **Data**: each app except the status page and Christmas card has a PVC named `data` in its namespace, stored on the Pi under
   `/var/lib/rancher/k3s/storage/`. Deleting the namespace or PVC deletes the data.
 - **Humbugs coins**: edit `apps/humbugs/coins.yaml`, then `bash apps/apply.sh humbugs`.
   The `scrape` CronJob runs every 3 hours. To scrape now:

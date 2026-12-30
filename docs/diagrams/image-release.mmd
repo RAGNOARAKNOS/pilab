@@ -1,0 +1,8 @@
+flowchart LR
+  code["apps/status/app/<br/>source code"] --> build["apps/release.sh<br/>builds in Docker"]
+  card["xmas_2026_carla<br/>web export"] --> build
+  build -->|"over SSH"| reg
+  subgraph pi["flircpi"]
+    reg["Image registry<br/>:5000"] --> page["Status page<br/>:8082"]
+    reg --> xmas["Christmas card<br/>:8083"]
+  end

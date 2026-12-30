@@ -312,6 +312,7 @@ Deployment nginx-proxy-manager nginx-proxy-manager jc21/nginx-proxy-manager:2.17
 Deployment registry registry registry:3.1.5
 Deployment status status 127.0.0.1:5000/pilab-status:0.1.0
 Deployment uptime-kuma uptime-kuma louislam/uptime-kuma:2.5.13-slim-rootless
+Deployment xmas2026 xmas2026 127.0.0.1:5000/xmas2026:1.0.0
 PersistentVolumeClaim humbugs data 1Gi
 PersistentVolumeClaim nginx-proxy-manager data 1Gi
 PersistentVolumeClaim registry data 2Gi
@@ -327,4 +328,5 @@ Service nginx-proxy-manager public LoadBalancer 8080,8443
 Service registry registry LoadBalancer 5000
 Service status status LoadBalancer 8082
 Service uptime-kuma uptime-kuma LoadBalancer 3001
+Service xmas2026 xmas2026 LoadBalancer 8083
 ## end

@@ -20,9 +20,12 @@ flowchart LR
     subgraph nr["namespace: registry"]
       sr["Service registry<br/>5000"] --> pr["Pod registry"] --> dr[("PVC data<br/>2 GB")]
     end
+    subgraph nx["namespace: xmas2026"]
+      sx["Service xmas2026<br/>8083"] --> px["Pod xmas2026"]
+    end
     api["k3s API"]
   end
 
-  lan --> sk & shl & sa & sp & ss & sr
+  lan --> sk & shl & sa & sp & ss & sr & sx
   pk -->|"checks Humbugs"| shi
   ps -->|"lists apps, read-only"| api

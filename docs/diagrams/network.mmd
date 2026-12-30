@@ -10,12 +10,13 @@ flowchart TB
     hum["Humbugs<br/>:8081"]
     kuma["Uptime Kuma<br/>:3001"]
     status["Status page<br/>:8082"]
+    xmas["Christmas card<br/>:8083"]
     reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
   end
 
   net -. "80 and 443" .-> router
   router -. "8080 and 8443" .-> public
-  dev --> admin & hum & kuma & status
+  dev --> admin & hum & kuma & status & xmas
   pc -->|"images, over SSH"| reg
   pc --> ssh
