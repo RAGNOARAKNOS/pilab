@@ -302,8 +302,8 @@ unreadable-without-root  /etc/systemd/system/k3s.service.env
 2e420a97f722df1dd4586451e9558fd2fa23cba1e0fcabdb20a10fdab688cf1b  /home/ragno/.ssh/authorized_keys
 ## cluster
 Node flircpi v1.37.4+k3s1
-CronJob humbugs scrape ghcr.io/ragnoaraknos/humbugs:0.2.1 17 */3 * * *
-Deployment humbugs humbugs ghcr.io/ragnoaraknos/humbugs:0.2.1
+CronJob humbugs scrape ghcr.io/ragnoaraknos/humbugs:0.3.0 17 */3 * * *
+Deployment humbugs humbugs ghcr.io/ragnoaraknos/humbugs:0.3.0
 Deployment kube-system coredns rancher/mirrored-coredns-coredns:1.15.0
 Deployment kube-system local-path-provisioner rancher/local-path-provisioner:v0.0.38
 Deployment kube-system metrics-server rancher/mirrored-metrics-server:v0.9.1

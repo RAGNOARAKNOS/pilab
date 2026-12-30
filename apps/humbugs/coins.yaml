@@ -1,4 +1,5 @@
-# Humbugs tracked coins. After editing, apply with: bash apps/apply.sh humbugs
+# Humbugs tracked coins. This is the starting list from the pilab project. The live copy is
+# /data/coins.yaml in the app's storage: change it at http://192.168.0.69:8081/manage
 # Each coin needs a `url` (a Royal Mint product page). `name` is an optional
 # label; if omitted, the product name from the page is used.
 coins:

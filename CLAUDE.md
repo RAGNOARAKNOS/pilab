@@ -71,7 +71,7 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 | App | Address (home network) | Version | Notes |
 |---|---|---|---|
 | Uptime Kuma | http://192.168.0.69:3001 | 2.5.13-slim-rootless | SQLite; no built-in browser |
-| Humbugs | http://192.168.0.69:8081 | 0.2.1 | User's own app, used as a test app. No login of its own |
+| Humbugs | http://192.168.0.69:8081 | 0.3.0 | User's own app, used as a test app. No login of its own, and its `/manage` page edits the coin list |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | 2.17.1 | Never expose to the internet |
 | NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Forwarded from router ports 80 and 443 |
 | Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login of its own, so only expose it behind the NPM password |
@@ -101,7 +101,10 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
   `& "C:\Program Files\Git\bin\bash.exe" <script>`.
 - **Data**: each app except the status page, Christmas card and No-IP client has a PVC named `data` in its namespace, stored on the Pi under
   `/var/lib/rancher/k3s/storage/`. Deleting the namespace or PVC deletes the data.
-- **Humbugs coins**: edit `apps/humbugs/coins.yaml`, then `bash apps/apply.sh humbugs`.
+- **Humbugs coins**: add and remove them at http://192.168.0.69:8081/manage. The live list is
+  `/data/coins.yaml` on the PVC, so it is app data and is in the backups. `apps/humbugs/coins.yaml` is only
+  the starting list: an init container copies it in when the PVC has none. `serve` and `scrape` must use the
+  same `--config`.
   The `scrape` CronJob runs every 3 hours. To scrape now:
   `kubectl -n humbugs create job scrape-now-$(date +%s) --from=cronjob/scrape`
 - **Between apps**, use cluster names, e.g. `http://humbugs.humbugs.svc.cluster.local`.
@@ -115,7 +118,7 @@ The router forwards 80 -> 8080 and 443 -> 8443 to NPM. Nothing else may ever be 
 `sudo.zapto.org` is one NPM proxy host with a Let's Encrypt certificate and an access list
 (password) covering its apps: `/` is the **status page**, and the custom location
 `/xmas2026/` is the **Christmas card** (forward hostname `192.168.0.69/`; both trailing slashes
-matter). **Humbugs** has three: `/humbugs/`, `/coin/` and `/api/coin/`, because its links start at
+matter). **Humbugs** has four: `/humbugs/`, `/coin/`, `/api/coin/` and `/manage`, because its links start at
 `/` (details in `docs/lab.md`; a new Humbugs address may need another). `/github` and `/site` redirect to the user's GitHub and www.lewisbowman.com without a
 password, set in the proxy host's Advanced settings (lines in `docs/lab.md`). Paths
 suit apps with relative links. The status page and Uptime Kuma must each be the default of a hostname:
@@ -130,6 +133,8 @@ makes changes in NPM.
 
 Record as: date, decision, reason.
 
+- **2026-12-30: Edit Humbugs' coins in its own web page**, so the list moved from a ConfigMap, which an app
+  can't change, to the PVC. User's request. Anyone on the home network can edit it.
 - **2026-12-30: Publish this project on GitHub under the MIT licence, with full history.** User's choice,
   made knowing it shows the hostname, network details and where backups are kept. A secret scan was clean.
 - **2026-12-30: Save `~/.pilab` and this project to Dropbox weekly, as a zip with no passphrase.** User's

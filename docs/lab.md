@@ -142,12 +142,15 @@ The scrape runs on the schedule `17 */3 * * *`: 17 minutes past the hour, every 
 sequenceDiagram
   participant C as CronJob scrape
   participant M as Royal Mint website
+  participant L as coins.yaml on PVC data
   participant D as humbugs.db on PVC data
   participant W as Humbugs dashboard
   participant B as Your browser
 
+  B->>W: Add or remove a coin at /manage
+  W->>L: Save the coin list
   Note over C: 17 minutes past, every 3 hours
-  C->>C: Read coins.yaml from the ConfigMap
+  C->>L: Read the coin list
   loop Each coin, 3 seconds apart
     C->>M: Fetch the product page
     M-->>C: Stock and price
@@ -160,6 +163,14 @@ sequenceDiagram
 ```
 
 Diagram source: [humbugs-data.mmd](diagrams/humbugs-data.mmd)
+
+**The coin list** is changed at http://192.168.0.69:8081/manage and takes effect at the next scrape. A
+removed coin keeps its history. The list is a file next to the database, because an app can't change a
+ConfigMap. `apps/humbugs/coins.yaml` is only the starting list: when the app starts with no list, a
+short-lived *init container* copies it in first. Editing it later changes nothing.
+
+The page has no login of its own, so anyone on the home network can change the list. Humbugs does refuse
+changes sent from other websites.
 
 ## 4. How changes reach the Pi
 
@@ -270,7 +281,7 @@ flowchart LR
   router --> npm
   npm -->|"/"| status
   npm -->|"/xmas2026/"| xmas
-  npm -->|"/humbugs/, /coin/<br/>and /api/coin/"| hum
+  npm -->|"/humbugs/, /coin/,<br/>/api/coin/ and /manage"| hum
   npm -->|"/github and /site<br/>redirect, no password"| ext
 ```
 
@@ -283,7 +294,7 @@ forward hostname `192.168.0.69/`, port `8083`. Both trailing slashes matter: the
 before the request reaches the card. This only suits apps whose links are relative. The status page
 and Uptime Kuma use links that start at `/`, so each needs to be the default of its own hostname.
 
-**Humbugs** needs three custom locations, because its links also start at `/`. All use scheme `http`
+**Humbugs** needs four custom locations, because its links also start at `/`. All use scheme `http`
 and port `8081`:
 
 | Location | Forward hostname | For |
@@ -291,9 +302,10 @@ and port `8081`:
 | `/humbugs/` | `192.168.0.69/` | Main page |
 | `/coin/` | `192.168.0.69` | Coin pages |
 | `/api/coin/` | `192.168.0.69` | Chart data |
+| `/manage` | `192.168.0.69` | Manage coins page. No slash at the end |
 
-The last two have no slash after the hostname, so Humbugs receives the whole path. The `/coin/`
-location also has these lines in its own settings (gear icon). They point the "All coins" link at
+The last three have no slash after the hostname, so Humbugs receives the whole path. The `/coin/`
+and `/manage` locations also need these lines in their own settings (gear icon). They point the "All coins" link at
 Humbugs instead of the status page:
 
 ```nginx
@@ -302,7 +314,10 @@ proxy_set_header Accept-Encoding "";
 ```
 
 If a Humbugs release adds new addresses, they may need a location too. No other app on this hostname
-can use `/coin/` or `/api/coin/`.
+can use `/coin/`, `/api/coin/` or `/manage`.
+
+If a location is ever saved with a slash at the end by mistake, NPM sends browsers a permanent redirect,
+and they remember it after the location is corrected. Clear the browser's cached files to forget it.
 
 **Redirects:** `/github` and `/site` send the browser to another website, so that traffic doesn't pass
 through the Pi. Each is one line in the proxy host's Advanced settings in NPM:
@@ -348,7 +363,7 @@ Diagram source: [backup.mmd](diagrams/backup.mmd)
 |---|---|---|
 | Nginx Proxy Manager | Yes, without its logs | Paths, passwords and certificates exist nowhere else |
 | Uptime Kuma | Yes | Monitors and history |
-| Humbugs | Yes | Price history can't be collected again |
+| Humbugs | Yes, with its coin list | Price history can't be collected again |
 | Image registry | No | `apps/release.sh` rebuilds the images |
 | k3s and app setup | No | Recreated from this project and `~/.pilab` |
 
@@ -423,7 +438,7 @@ The Christmas card's own project isn't in the zip. It is on GitHub, without its 
 | App | Image | Memory limit | Files |
 |---|---|---|---|
 | Uptime Kuma | `louislam/uptime-kuma:2.5.13-slim-rootless` | 512 MB | [apps/uptime-kuma](../apps/uptime-kuma) |
-| Humbugs | `ghcr.io/ragnoaraknos/humbugs:0.2.1` | 256 MB | [apps/humbugs](../apps/humbugs) |
+| Humbugs | `ghcr.io/ragnoaraknos/humbugs:0.3.0` | 256 MB | [apps/humbugs](../apps/humbugs) |
 | Nginx Proxy Manager | `jc21/nginx-proxy-manager:2.17.1` | 512 MB | [apps/nginx-proxy-manager](../apps/nginx-proxy-manager) |
 | Status page | `127.0.0.1:5000/pilab-status:0.1.0` | 64 MB | [apps/status](../apps/status) |
 | Christmas card | `127.0.0.1:5000/xmas2026:1.0.0` | 64 MB | [apps/xmas2026](../apps/xmas2026) |

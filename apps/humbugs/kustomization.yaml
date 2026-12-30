@@ -1,6 +1,6 @@
 resources:
   - humbugs.yaml
-# coins.yaml is mounted as a file; each scrape reads the current version.
+# The starting coin list, copied into the app's storage only if it has none yet.
 configMapGenerator:
   - name: coins
     namespace: humbugs

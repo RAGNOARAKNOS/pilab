@@ -38,10 +38,36 @@ spec:
         runAsUser: 65532
         runAsGroup: 65532
         fsGroup: 65532
+      # The coin list lives with the data, so that the web page can change it. An init
+      # container runs before the app: this one copies in the starting list if there is
+      # none yet, and otherwise does nothing.
+      initContainers:
+        - name: starting-coins
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - "[ -e /data/coins.yaml ] || [ ! -e /seed/coins.yaml ] || cp /seed/coins.yaml /data/coins.yaml"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: starting-coins
+              mountPath: /seed
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
       containers:
         - name: humbugs
-          image: ghcr.io/ragnoaraknos/humbugs:0.2.1
-          args: [serve, --addr, ":8080", --db, /data/humbugs.db]
+          image: ghcr.io/ragnoaraknos/humbugs:0.3.0
+          # --allow-edit turns on the Manage coins page, /manage. It has no login.
+          args: [serve, --addr, ":8080", --config, /data/coins.yaml, --allow-edit, --db, /data/humbugs.db]
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -70,6 +96,10 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: data
+        - name: starting-coins
+          configMap:
+            name: coins
+            optional: true # backup tests start the app without it
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -100,8 +130,8 @@ spec:
             fsGroup: 65532
           containers:
             - name: scrape
-              image: ghcr.io/ragnoaraknos/humbugs:0.2.1
-              args: [scrape, --config, /config/coins.yaml, --db, /data/humbugs.db]
+              image: ghcr.io/ragnoaraknos/humbugs:0.3.0
+              args: [scrape, --config, /data/coins.yaml, --db, /data/humbugs.db]
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
@@ -109,8 +139,6 @@ spec:
               volumeMounts:
                 - name: data
                   mountPath: /data
-                - name: coins
-                  mountPath: /config
               resources:
                 requests:
                   cpu: 10m
@@ -121,9 +149,6 @@ spec:
             - name: data
               persistentVolumeClaim:
                 claimName: data
-            - name: coins
-              configMap:
-                name: coins
 ---
 # For other apps in the cluster: http://humbugs.humbugs.svc.cluster.local
 apiVersion: v1

@@ -1,12 +1,15 @@
 sequenceDiagram
   participant C as CronJob scrape
   participant M as Royal Mint website
+  participant L as coins.yaml on PVC data
   participant D as humbugs.db on PVC data
   participant W as Humbugs dashboard
   participant B as Your browser
 
+  B->>W: Add or remove a coin at /manage
+  W->>L: Save the coin list
   Note over C: 17 minutes past, every 3 hours
-  C->>C: Read coins.yaml from the ConfigMap
+  C->>L: Read the coin list
   loop Each coin, 3 seconds apart
     C->>M: Fetch the product page
     M-->>C: Stock and price
