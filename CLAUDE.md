@@ -11,6 +11,12 @@ A small Raspberry Pi homelab.
 Learning is a goal in itself: explain what a step does and why, and don't hide
 Kubernetes concepts behind automation without saying so.
 
+## Public repository
+
+https://github.com/RAGNOARAKNOS/pilab is **public**, branch `master`, remote `origin`. Every push, including
+its history, can be read by anyone, so check what a commit reveals before pushing. Push only when
+the user asks. `README.md` is the short introduction: keep its app list and folders current.
+
 ## Current state
 
 Diagrams and a configuration reference are in [docs/lab.md](docs/lab.md).
@@ -124,6 +130,8 @@ makes changes in NPM.
 
 Record as: date, decision, reason.
 
+- **2026-12-30: Publish this project on GitHub under the MIT licence, with full history.** User's choice,
+  made knowing it shows the hostname, network details and where backups are kept. A secret scan was clean.
 - **2026-12-30: Save `~/.pilab` and this project to Dropbox weekly, as a zip with no passphrase.** User's
   choice, relying on Dropbox's own encryption.
 - **2026-12-30: Back up app data daily to `~/.pilab/backups` on the PC**, 7 daily and 4 weekly. User's
