@@ -124,6 +124,8 @@ makes changes in NPM.
 
 Record as: date, decision, reason.
 
+- **2026-12-30: Back up app data daily to `~/.pilab/backups` on the PC**, 7 daily and 4 weekly. User's
+  choice of folder. The PC pulls, so the Pi holds no login to it.
 - **2026-12-30: Make the status page the default at `sudo.zapto.org`**, behind an NPM password.
   User's choice, replacing the earlier rule never to expose it.
 - **2026-12-30: Run the No-IP client in the cluster**, using No-IP's own image and a DDNS Key
@@ -144,7 +146,21 @@ Record as: date, decision, reason.
 
 - Should the Christmas card open without the password? It shares the status page's for now.
 - Add a USB SSD?
-- How should cluster data be backed up? Nothing is backed up yet.
+- Where should a second copy of `~/.pilab` (logins and backups) and this project live? Both are only on
+  the PC, and the project has no Git remote.
+
+## Backups
+
+`backup/backup.sh` copies the data of NPM, Uptime Kuma and Humbugs to `~/.pilab/backups`, run daily at
+13:00 by the Windows task `pilab backup` (`backup/schedule.ps1`). Details and the rebuild steps are in
+section 6 of `docs/lab.md`. Never copy backups into this project: they hold certificate keys and logins.
+
+- A `[backup]` line at session start means an app has no recent backup: tell the user and look at
+  `~/.pilab/backups/backup.log`.
+- After changing the backup scripts, run `bash backup/restore.sh <app> --test` for each app. It uses a
+  temporary namespace, `restore-test-<app>`.
+- `restore.sh` without `--test` replaces live data and asks first, so the user runs it.
+- A new app with data needs adding to `APPS` and `owner_of` in `backup/lib.sh`.
 
 ## Drift check
 

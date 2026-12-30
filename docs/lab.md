@@ -112,10 +112,10 @@ Diagram source: [cluster.mmd](diagrams/cluster.mmd)
 
 - **Between apps**, use cluster names: `http://humbugs.humbugs.svc.cluster.local`
   (service, then namespace).
-- **Data** is on the Pi's SD card under `/var/lib/rancher/k3s/storage/`. Nothing is backed
-  up, and deleting a namespace deletes its data.
+- **Data** is on the Pi's SD card under `/var/lib/rancher/k3s/storage/`. Deleting a
+  namespace deletes its data. Backups are described in section 6.
 - **Set in each app's web page, not in this project:** logins, Uptime Kuma monitors and
-  NPM proxy hosts. Rebuilding from the project files alone would lose them.
+  NPM proxy hosts. The project files don't contain them, but the backups do.
 
 - **The No-IP client** has no Service because nothing connects to it, and no PVC because it
   stores nothing. Its login is the Secret `noip-login`, which it reads only when it starts.
@@ -223,6 +223,8 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 | Release a new export of the Christmas card | `bash apps/release.sh xmas2026` |
 | Check the No-IP client's updates | `ssh flircpi 'KUBECONFIG=~/.kube/config kubectl -n noip logs deploy/noip'` |
 | Replace the No-IP key (Git Bash) | `bash apps/noip/setup.sh --new` |
+| Back up now | `bash backup/backup.sh` |
+| Test the newest backup of an app | `bash backup/restore.sh humbugs --test` |
 | Check the Pi, cluster and this document | `bash drift/check.sh` |
 | Update the diagrams in this page | `bash docs/sync.sh` |
 | Accept the Pi's current state | `bash drift/check.sh --accept` |
@@ -318,7 +320,62 @@ To add another public app:
 2. Add it in NPM with an HTTPS certificate, plus a password if it has no login.
 3. Test from a phone on mobile data.
 
-## 6. Configuration reference
+## 6. Backups
+
+Once a day the PC collects a copy of each app's data. The PC starts it, so the Pi, which faces the
+internet, never holds a login to the PC. The apps keep running.
+
+<!-- diagram: backup -->
+```mermaid
+flowchart LR
+  task(["Daily at 13:00<br/>Task Scheduler"]) --> script["backup/backup.sh"]
+  subgraph pi["flircpi"]
+    data[("Each app's<br/>PVC data")] --> pod["Backup pod<br/>copies the database safely,<br/>then is deleted"]
+  end
+  subgraph pc["Windows PC"]
+    script
+    store[("~/.pilab/backups<br/>7 daily, 4 weekly")]
+  end
+  script -->|"starts, over SSH"| pod
+  pod -->|"compressed copy"| store
+  store -. "backup/restore.sh, when needed" .-> data
+```
+
+Diagram source: [backup.mmd](diagrams/backup.mmd)
+
+| Data | Backed up | Why |
+|---|---|---|
+| Nginx Proxy Manager | Yes, without its logs | Paths, passwords and certificates exist nowhere else |
+| Uptime Kuma | Yes | Monitors and history |
+| Humbugs | Yes | Price history can't be collected again |
+| Image registry | No | `apps/release.sh` rebuilds the images |
+| k3s and app setup | No | Recreated from this project and `~/.pilab` |
+
+- **Where:** `C:\Users\ragno\.pilab\backups`, one folder per app, plus `backup.log`. The files hold
+  certificate keys and login data, so keep them private.
+- **When:** the Windows task `pilab backup`, at 13:00 while you are signed in. If the PC was off, it runs
+  when it is next on. `backup/schedule.ps1` creates the task.
+- **Kept:** the newest from each of the last 7 days with a backup, and from each of the last 4 weeks.
+- **Checked:** each database is tested and each file compared with the original. A `[backup]` line
+  appears at session start if an app has had no backup for 2 days.
+- **Not covered:** losing the PC loses the backups, the logins in `~/.pilab` and this project. Copy
+  `~/.pilab` somewhere private, such as an encrypted USB drive.
+
+**To test a backup**, run `bash backup/restore.sh <app> --test`. It starts the app from the backup in a
+temporary namespace that can't contact anything, then removes it. The live app isn't touched.
+
+**To restore**, run `bash backup/restore.sh <app>` in Git Bash. It asks first, stops the app, replaces
+its data with the newest backup and starts it again. Add a file name to use an older backup.
+
+**If the SD card fails:**
+
+1. Install Ubuntu on a new card with the same address and SSH key, then k3s with `k3s/install.sh`.
+2. Recreate the Secrets: `bash apps/registry/setup.sh status xmas2026`, then `bash apps/noip/setup.sh`.
+3. Apply `registry`, `nginx-proxy-manager`, `uptime-kuma`, `humbugs` and `noip` with `apps/apply.sh`.
+4. Release `status` and `xmas2026` with `apps/release.sh`.
+5. Restore `nginx-proxy-manager`, `uptime-kuma` and `humbugs` with `backup/restore.sh`.
+
+## 7. Configuration reference
 
 **The Pi**
 
@@ -348,6 +405,7 @@ To add another public app:
 |---|---|
 | `CLAUDE.md` | Goals, current state, decisions and open questions |
 | `apps/` | One folder of manifests per app, and the script that applies them |
+| `backup/` | The backup, restore and scheduling scripts |
 | `drift/` | The drift check and the Pi's recorded baseline |
 | `k3s/` | The scripts that installed k3s |
 | `.claude/settings.json` | Runs the drift check at the start of each session |

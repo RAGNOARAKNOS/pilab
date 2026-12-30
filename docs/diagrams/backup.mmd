@@ -1,0 +1,12 @@
+flowchart LR
+  task(["Daily at 13:00<br/>Task Scheduler"]) --> script["backup/backup.sh"]
+  subgraph pi["flircpi"]
+    data[("Each app's<br/>PVC data")] --> pod["Backup pod<br/>copies the database safely,<br/>then is deleted"]
+  end
+  subgraph pc["Windows PC"]
+    script
+    store[("~/.pilab/backups<br/>7 daily, 4 weekly")]
+  end
+  script -->|"starts, over SSH"| pod
+  pod -->|"compressed copy"| store
+  store -. "backup/restore.sh, when needed" .-> data

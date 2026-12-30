@@ -42,4 +42,5 @@ for host in $HOSTS; do
   [ "$ok" = 1 ] && check_docs "$now" "$host"
 done
 bash "$dir/../docs/sync.sh" --check
+bash "$dir/../backup/check.sh"
 exit 0
