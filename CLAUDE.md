@@ -107,9 +107,10 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 
 The router forwards 80 -> 8080 and 443 -> 8443 to NPM. Nothing else may ever be forwarded.
 `sudo.zapto.org` is one NPM proxy host with a Let's Encrypt certificate and an access list
-(password) covering everything on it: `/` is the **status page**, and the custom location
+(password) covering its apps: `/` is the **status page**, and the custom location
 `/xmas2026/` is the **Christmas card** (forward hostname `192.168.0.69/`; both trailing slashes
-matter). Paths only suit apps with relative links. The status page, Humbugs and Uptime Kuma must
+matter). `/github` and `/site` redirect to the user's GitHub and www.lewisbowman.com without a
+password, set in the proxy host's Advanced settings (lines in `docs/lab.md`). Paths only suit apps with relative links. The status page, Humbugs and Uptime Kuma must
 each be the default of a hostname: add one at No-IP linked to the same DDNS Key, then a proxy host and
 certificate in NPM. NPM sees every visitor as
 `10.42.0.1`, so its allow and deny lists by IP address can't work; use passwords.
