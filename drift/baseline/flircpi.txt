@@ -1,0 +1,288 @@
+## system
+model: Raspberry Pi 4 Model B Rev 1.4
+hostname: flircpi
+os: Ubuntu 26.10
+kernel: 7.3.0-1004-raspi
+ram: 8 GiB
+swap: 
+eth0: 192.168.0.69/24
+## disks
+mmcblk0 119.1G disk
+mmcblk0p1 512M part
+mmcblk0p2 118.6G part
+## enabled services
+ModemManager.service
+apparmor.service
+apport-autoreport.timer
+apport.service
+apt-daily-upgrade.timer
+apt-daily.timer
+blk-availability.service
+chrony.service
+cloud-config.service
+cloud-final.service
+cloud-init-local.service
+cloud-init-main.service
+cloud-init-network.service
+console-setup.service
+cron.service
+dbus-broker.service
+dmesg.service
+dpkg-db-backup.timer
+e2scrub_all.timer
+e2scrub_reap.service
+finalrd.service
+fstrim.timer
+fwupd-refresh.timer
+getty@.service
+keyboard-setup.service
+logrotate.timer
+lvm2-monitor.service
+man-db.timer
+mdcheck_continue.timer
+mdcheck_start.timer
+mdmonitor-oneshot.timer
+motd-news.timer
+multipathd.service
+netplan-configure.service
+networkd-dispatcher.service
+open-iscsi.service
+open-vm-tools.service
+piboot-try-reboot.service
+piboot-try-validate.service
+rpi-eeprom-update.service
+rsyslog.service
+secureboot-db.service
+setvtrgb.service
+snapd.apparmor.service
+snapd.autoimport.service
+snapd.core-fixup.service
+snapd.recovery-chooser-trigger.service
+snapd.seeded.service
+snapd.service
+snapd.snap-repair.timer
+snapd.system-shutdown.service
+ssh.service
+sshd-keygen.service
+sysstat-collect.timer
+sysstat-rotate.timer
+sysstat-summary.timer
+sysstat.service
+systemd-pstore.service
+systemd-resolved.service
+ua-reboot-cmds.service
+ua-timer.timer
+ubuntu-advantage.service
+udisks2.service
+ufw.service
+unattended-upgrades.service
+update-notifier-download.timer
+update-notifier-motd.timer
+upki-fetch.timer
+vgauth.service
+wpa_supplicant.service
+xfs_scrub_all.timer
+## listening tcp
+0.0.0.0:22
+127.0.0.53%lo:53
+127.0.0.54:53
+[::]:22
+## manually installed packages
+adduser
+apport
+apt
+base-files
+base-passwd
+bash
+bcache-tools
+bind9-dnsutils
+bsdutils
+btrfs-progs
+chrony
+cloud-guest-utils
+cloud-init
+cloud-initramfs-copymods
+cloud-initramfs-dyn-netconf
+console-setup
+coreutils
+coreutils-from-uutils
+cron
+curl
+dash
+debconf
+debconf-i18n
+debianutils
+dhcpcd-base
+diffutils
+dmidecode
+dosfstools
+dpkg
+e2fsprogs
+ed
+eject
+file
+findutils
+fonts-ubuntu-console
+ftp
+gcc-16-base
+git
+gnu-coreutils
+grep
+gzip
+hdparm
+hostname
+htop
+info
+init
+init-system-helpers
+iproute2
+iputils-ping
+kbd
+kmod
+less
+libacl1
+libapt-pkg7.0
+libattr1
+libaudit-common
+libaudit1
+libblkid1
+libbsd0
+libbz2-1.0
+libc-bin
+libc-gconv-modules-extra
+libc6
+libcap-ng0
+libcom-err2
+libcrypt1
+libdb5.3t64
+libdebconfclient0
+libext2fs2t64
+libgcc-s1
+libgmp10
+liblz4-1
+liblzma5
+libmd0
+libmount1
+libncursesw6
+libpam-modules
+libpam-modules-bin
+libpam-runtime
+libpam0g
+libpcre2-8-0
+libproc2-1
+libseccomp2
+libselinux1
+libsemanage-common
+libsemanage2
+libsepol2
+libsmartcols1
+libss2
+libssl4
+libstdc++6
+libsystemd0
+libtinfo6
+libudev1
+libuuid1
+libxxhash0
+libzstd1
+linux-firmware-raspi
+linux-image-raspi
+locales
+locales-all
+login
+login.defs
+logsave
+lsb-release
+lshw
+lsof
+lvm2
+lxd-installer
+man-db
+mawk
+mdadm
+motd-news-config
+mount
+multipath-tools
+nbd-client
+ncurses-base
+ncurses-bin
+netbase
+netcat-openbsd
+netplan.io
+nftables
+openssh-server
+openssl-provider-legacy
+overlayroot
+parted
+passwd
+patch
+pciutils
+pemmican-server
+perl-base
+piboot-try
+procps
+psmisc
+python3
+raspi-utils
+rpi-eeprom
+rsync
+rust-coreutils
+sed
+sensible-utils
+software-properties-common
+sos
+sqv
+strace
+sudo
+sudo-rs
+sysvinit-utils
+tar
+time
+tmux
+tzdata
+ubuntu-keyring
+ubuntu-minimal
+ubuntu-pro-client
+ubuntu-raspi-settings
+ubuntu-raspi-settings-server
+ubuntu-server
+ubuntu-server-raspi
+ubuntu-standard
+udev
+update-notifier-common
+usbutils
+util-linux
+vim
+vim-tiny
+wget
+whiptail
+wpasupplicant
+xfsprogs
+xz-utils
+zlib1g
+## snaps
+snapd
+## login users
+ragno
+## config checksums
+4861f84f0d3302e744469ab0e058deed7a7c03e36b596a269cdea49e296c1d18  /boot/firmware/cmdline.txt
+0c0f253d91f0dcd620573696dcfb5b4576e6d70f96bc6b4ac0eb1014b8eac951  /boot/firmware/config.txt
+10f5555e056532b1fc692df73b009a31211ea53ad243a7293f8a28f906a72d17  /etc/apt/sources.list.d/ubuntu.sources
+88cfe671ce45bf5779dbb078507f1913b35b4884f0b235a265e7f7ca5bf4aea2  /etc/fstab
+b74ad53fa3b0142c8f3ce6ad946a51cff78a5505491ada4095508df2209fd305  /etc/hosts
+unreadable-without-root  /etc/netplan/50-cloud-init.yaml
+482e9923fef7fa1501a9714a4c1749fc7ecda41918ebb7db20a8966327db58bf  /etc/ssh/moduli
+ffb1630a4dbb211b505261d0ce1ed6dac78da37f6ac05c4fbb0ecde170bb5217  /etc/ssh/ssh_config
+unreadable-without-root  /etc/ssh/ssh_host_ecdsa_key
+3cb7d9459408904e52e15cf950b82272527913f2b57055aa0c8a48e189fd6976  /etc/ssh/ssh_host_ecdsa_key.pub
+unreadable-without-root  /etc/ssh/ssh_host_ed25519_key
+49fe8692e909325d4a0f2f66d1891f16f0044c6ee402751437ad2fbdbf95549b  /etc/ssh/ssh_host_ed25519_key.pub
+unreadable-without-root  /etc/ssh/ssh_host_rsa_key
+a77a9f2499793229c5b013d2389bdf17866a12948217ce9cf36fffe0f5a46384  /etc/ssh/ssh_host_rsa_key.pub
+88861afb27d23fd9655eefc5458db1744371de8fdb07c914d106390f24683dda  /etc/ssh/ssh_import_id
+008f84b170884aad522eb47edf17c03477eecf11747f92db738d9c6fc31a0fd9  /etc/ssh/sshd_config
+unreadable-without-root  /etc/ssh/sshd_config.d/50-cloud-init.conf
+d7662ac62d03b4e7f0064078cadaafe19e8629d553ef4dfc9b0f8c4baf38151c  /etc/sysctl.d/README.sysctl
+1c75b26d27f47cb59a4383a0b07b479d4b3493d34c4eed165b1e1860fe5ccf39  /etc/ufw/ufw.conf
+2e420a97f722df1dd4586451e9558fd2fa23cba1e0fcabdb20a10fdab688cf1b  /home/ragno/.ssh/authorized_keys
+## end
