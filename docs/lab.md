@@ -27,12 +27,15 @@ flowchart TB
     admin["NPM admin page<br/>:8181"]
     hum["Humbugs<br/>:8081"]
     kuma["Uptime Kuma<br/>:3001"]
+    status["Status page<br/>:8082"]
+    reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
   end
 
   net -. "80 and 443" .-> router
   router -. "8080 and 8443" .-> public
-  dev --> admin & hum & kuma
+  dev --> admin & hum & kuma & status
+  pc -->|"images, over SSH"| reg
   pc --> ssh
 ```
 
@@ -44,6 +47,8 @@ Diagram source: [network.mmd](diagrams/network.mmd)
 | Humbugs | http://192.168.0.69:8081 | **None** |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | Yes |
 | NPM public entrance | ports 8080 (HTTP) and 8443 (HTTPS) | Set per app in NPM |
+| Status page | http://192.168.0.69:8082 | **None** |
+| Image registry | 192.168.0.69:5000 | Yes, no web page |
 | Traefik | ports 80 and 443 | No routes, so it returns 404 |
 | Kubernetes API | port 6443 | Certificate |
 | SSH | port 22 (`ssh flircpi`) | Key |
@@ -75,10 +80,18 @@ flowchart LR
       sa["Service admin<br/>8181"] --> pn["Pod nginx-proxy-manager"] --> dn[("PVC data<br/>1 GB")]
       sp["Service public<br/>8080, 8443"] --> pn
     end
+    subgraph ns["namespace: status"]
+      ss["Service status<br/>8082"] --> ps["Pod status"]
+    end
+    subgraph nr["namespace: registry"]
+      sr["Service registry<br/>5000"] --> pr["Pod registry"] --> dr[("PVC data<br/>2 GB")]
+    end
+    api["k3s API"]
   end
 
-  lan --> sk & shl & sa & sp
+  lan --> sk & shl & sa & sp & ss & sr
   pk -->|"checks Humbugs"| shi
+  ps -->|"lists apps, read-only"| api
 ```
 
 Diagram source: [cluster.mmd](diagrams/cluster.mmd)
@@ -89,6 +102,10 @@ Diagram source: [cluster.mmd](diagrams/cluster.mmd)
   up, and deleting a namespace deletes its data.
 - **Set in each app's web page, not in this project:** logins, Uptime Kuma monitors and
   NPM proxy hosts. Rebuilding from the project files alone would lose them.
+
+- **The status page** may only list workloads, pods, services and jobs. It can't read Secrets or
+  change anything. It reads the Pi's CPU, memory, disk and temperature from inside its own
+  container, stores nothing, and forgets its one-hour chart when it restarts.
 
 k3s also runs these in `kube-system`:
 
@@ -144,6 +161,25 @@ flowchart LR
 
 Diagram source: [app-changes.mmd](diagrams/app-changes.mmd)
 
+**The status page's own code** is built on the PC, because it isn't published anywhere else.
+The Pi keeps the image in its private registry.
+
+<!-- diagram: status-release -->
+```mermaid
+flowchart LR
+  code["apps/status/app/<br/>source code"] --> build["release.sh<br/>tests and builds in Docker"]
+  build -->|"over SSH"| reg
+  subgraph pi["flircpi"]
+    reg["Image registry<br/>:5000"] --> page["Status page<br/>:8082"]
+  end
+```
+
+Diagram source: [status-release.mmd](diagrams/status-release.mmd)
+
+To release a change, raise the version in `apps/status/status.yaml`, then run
+`bash apps/status/release.sh`. It runs the tests, and refuses to replace a version that exists.
+The registry's login is in `~/.pilab/registry-login` on the PC, outside this project.
+
 **Checking for changes:** a read-only check compares the Pi and its cluster with a saved
 baseline, and this document with what is running.
 
@@ -163,6 +199,7 @@ Diagram source: [drift-check.mmd](diagrams/drift-check.mmd)
 |---|---|
 | Preview an app change | `bash apps/apply.sh humbugs --dry-run` |
 | Apply an app change | `bash apps/apply.sh humbugs` |
+| Release a new status page | `bash apps/status/release.sh` |
 | Check the Pi, cluster and this document | `bash drift/check.sh` |
 | Update the diagrams in this page | `bash docs/sync.sh` |
 | Accept the Pi's current state | `bash drift/check.sh --accept` |
@@ -221,6 +258,8 @@ Still to do:
 | Uptime Kuma | `louislam/uptime-kuma:2.5.13-slim-rootless` | 512 MB | [apps/uptime-kuma](../apps/uptime-kuma) |
 | Humbugs | `ghcr.io/ragnoaraknos/humbugs:0.2.1` | 256 MB | [apps/humbugs](../apps/humbugs) |
 | Nginx Proxy Manager | `jc21/nginx-proxy-manager:2.17.1` | 512 MB | [apps/nginx-proxy-manager](../apps/nginx-proxy-manager) |
+| Status page | `127.0.0.1:5000/pilab-status:0.1.0` | 64 MB | [apps/status](../apps/status) |
+| Image registry | `registry:3.1.5` | 256 MB | [apps/registry](../apps/registry) |
 
 **The project**
 

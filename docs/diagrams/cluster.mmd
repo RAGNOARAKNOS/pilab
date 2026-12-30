@@ -14,7 +14,15 @@ flowchart LR
       sa["Service admin<br/>8181"] --> pn["Pod nginx-proxy-manager"] --> dn[("PVC data<br/>1 GB")]
       sp["Service public<br/>8080, 8443"] --> pn
     end
+    subgraph ns["namespace: status"]
+      ss["Service status<br/>8082"] --> ps["Pod status"]
+    end
+    subgraph nr["namespace: registry"]
+      sr["Service registry<br/>5000"] --> pr["Pod registry"] --> dr[("PVC data<br/>2 GB")]
+    end
+    api["k3s API"]
   end
 
-  lan --> sk & shl & sa & sp
+  lan --> sk & shl & sa & sp & ss & sr
   pk -->|"checks Humbugs"| shi
+  ps -->|"lists apps, read-only"| api

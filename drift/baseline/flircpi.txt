@@ -309,9 +309,12 @@ Deployment kube-system local-path-provisioner rancher/local-path-provisioner:v0.
 Deployment kube-system metrics-server rancher/mirrored-metrics-server:v0.9.1
 Deployment kube-system traefik rancher/mirrored-library-traefik:3.8.1
 Deployment nginx-proxy-manager nginx-proxy-manager jc21/nginx-proxy-manager:2.17.1
+Deployment registry registry registry:3.1.5
+Deployment status status 127.0.0.1:5000/pilab-status:0.1.0
 Deployment uptime-kuma uptime-kuma louislam/uptime-kuma:2.5.13-slim-rootless
 PersistentVolumeClaim humbugs data 1Gi
 PersistentVolumeClaim nginx-proxy-manager data 1Gi
+PersistentVolumeClaim registry data 2Gi
 PersistentVolumeClaim uptime-kuma data 2Gi
 Service default kubernetes ClusterIP 443
 Service humbugs humbugs ClusterIP 80
@@ -321,5 +324,7 @@ Service kube-system metrics-server ClusterIP 443
 Service kube-system traefik LoadBalancer 80,443
 Service nginx-proxy-manager admin LoadBalancer 8181
 Service nginx-proxy-manager public LoadBalancer 8080,8443
+Service registry registry LoadBalancer 5000
+Service status status LoadBalancer 8082
 Service uptime-kuma uptime-kuma LoadBalancer 3001
 ## end

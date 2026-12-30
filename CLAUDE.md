@@ -68,8 +68,20 @@ Each app has a folder in `apps/` and its own namespace. Apply changes with
 | Humbugs | http://192.168.0.69:8081 | 0.2.1 | User's own app, used as a test app. No login |
 | Nginx Proxy Manager (NPM) admin | http://192.168.0.69:8181 | 2.17.1 | Never expose to the internet |
 | NPM public entrance | ports 8080 (HTTP), 8443 (HTTPS) | | Not forwarded on the router yet |
+| Status page | http://192.168.0.69:8082 | 0.1.0 | Built here, from `apps/status/app/`. No login, so never expose it |
+| Image registry | 192.168.0.69:5000 | 3.1.5 | Private, login needed, plain HTTP |
 
-- **Data**: each app has a PVC named `data` in its namespace, stored on the Pi under
+- **Status page releases**: change the version in `apps/status/status.yaml`, then run
+  `bash apps/status/release.sh` (builds in Docker on the PC, pushes over SSH, deploys). No Node
+  on the PC: build and test in Docker. `DEMO=ok` or `DEMO=alert` runs it with sample data. The
+  look is EVA-UI's `original` theme, copied into `app/web/src/components/evangelion`.
+- The status page finds apps by itself and links to the first port of each LoadBalancer
+  Service. Put the annotation `pilab/link: "none"` on Services with no web page.
+- **Registry login**: `~/.pilab/registry-login` on the PC. Never copy it into this project or
+  print it. `bash apps/registry/setup.sh <namespace>` lets a namespace pull; its pods
+  then need `imagePullSecrets: registry-login` and images named `127.0.0.1:5000/<name>:<tag>`.
+  Other devices must list `192.168.0.69:5000` in Docker's `insecure-registries`.
+- **Data**: each app except the status page has a PVC named `data` in its namespace, stored on the Pi under
   `/var/lib/rancher/k3s/storage/`. Deleting the namespace or PVC deletes the data.
 - **Humbugs coins**: edit `apps/humbugs/coins.yaml`, then `bash apps/apply.sh humbugs`.
   The `scrape` CronJob runs every 3 hours. To scrape now:
@@ -91,6 +103,8 @@ Record as: date, decision, reason.
 
 - **2026-12-30: Stay on Ubuntu 26.10** rather than reflash to 26.04 LTS. User's choice,
   made knowing it means upgrading through each interim release until 28.04 LTS.
+- **2026-12-30: Private registry on the Pi instead of GitHub** for the status page's image.
+  User's choice; open to the home network with a login.
 - **2026-12-30: Use IP addresses and ports, not DNS names, at home** for now. User's
   choice; sslip.io was rejected.
 - **2026-12-30: Use Nginx Proxy Manager as the single way in from the internet**, so the

@@ -1,0 +1,25 @@
+{
+  "name": "pilab-status-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/league-gothic": "6.0.1",
+    "@fontsource/share-tech-mono": "6.0.0",
+    "@fontsource/shippori-mincho-b1": "6.0.1",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

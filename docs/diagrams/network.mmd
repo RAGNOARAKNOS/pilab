@@ -9,10 +9,13 @@ flowchart TB
     admin["NPM admin page<br/>:8181"]
     hum["Humbugs<br/>:8081"]
     kuma["Uptime Kuma<br/>:3001"]
+    status["Status page<br/>:8082"]
+    reg["Image registry<br/>:5000"]
     ssh["SSH<br/>:22"]
   end
 
   net -. "80 and 443" .-> router
   router -. "8080 and 8443" .-> public
-  dev --> admin & hum & kuma
+  dev --> admin & hum & kuma & status
+  pc -->|"images, over SSH"| reg
   pc --> ssh

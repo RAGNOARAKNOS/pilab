@@ -80,6 +80,8 @@ kind: Service
 metadata:
   name: public
   namespace: nginx-proxy-manager
+  annotations:
+    pilab/link: "none" # the status page links to the admin page instead
 spec:
   type: LoadBalancer
   selector:

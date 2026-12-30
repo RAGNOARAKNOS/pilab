@@ -1,0 +1,113 @@
+# Status page. To release a new version, change the image tag below, then run
+# apps/status/release.sh. The source code is in app/.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: status
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: status
+  namespace: status
+---
+# Read-only, and only these lists. No Secrets or ConfigMaps.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pilab-status
+rules:
+  - apiGroups: [""]
+    resources: [pods, services]
+    verbs: [list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [cronjobs, jobs]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pilab-status
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pilab-status
+subjects:
+  - kind: ServiceAccount
+    name: status
+    namespace: status
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: status
+  namespace: status
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: status
+  template:
+    metadata:
+      labels:
+        app: status
+    spec:
+      serviceAccountName: status
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: registry-login
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: status
+          image: 127.0.0.1:5000/pilab-status:0.1.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: GOMEMLIMIT
+              value: 48MiB
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+# Home network only: http://192.168.0.69:8082. No login, so never expose it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: status
+  namespace: status
+spec:
+  type: LoadBalancer
+  selector:
+    app: status
+  ports:
+    - port: 8082
+      targetPort: 8080
